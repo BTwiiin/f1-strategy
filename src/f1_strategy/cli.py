@@ -4,6 +4,7 @@ import argparse
 
 from f1_strategy import config
 from f1_strategy.data import build as build_mod
+from f1_strategy.data import quality
 from f1_strategy.data.ingest import ingest
 from f1_strategy.data.openf1 import Client, RateLimiter
 
@@ -61,6 +62,12 @@ def cmd_build(args: argparse.Namespace) -> None:
             )
         )
         print(f"coverage report: {report.relative_to(REPO)}")
+        laps = REPO / cfg["reports_dir"] / "laps_dev.md"
+        laps.write_text(quality.laps_report(path))
+        print(f"lap coverage report: {laps.relative_to(REPO)}")
+        failed = {k: v for k, v in quality.checks(path).items() if v}
+        if failed:
+            raise SystemExit(f"data checks failed: {failed}")
 
 
 def main(argv: list[str] | None = None) -> None:

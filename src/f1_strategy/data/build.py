@@ -12,6 +12,7 @@ from pathlib import Path
 
 import duckdb
 
+from f1_strategy.data import canonical
 from f1_strategy.data.access import AccessError, db_path, verify_frozen
 from f1_strategy.data.openf1 import read_manifest
 
@@ -124,8 +125,14 @@ def build(
     allowed_seasons: list[int],
     repo: Path | None = None,
     freeze_tag: str | None = None,
+    references: list[dict] | None = None,
+    clean: canonical.CleanConfig | None = None,
 ) -> Path:
-    """Rebuild ``<db_dir>/<role>.duckdb`` from the raw cache without network access."""
+    """Rebuild ``<db_dir>/<role>.duckdb`` from the raw cache without network access.
+
+    ``references`` and ``clean`` default to ``config/reference/events.csv`` and
+    ``config/evaluation.toml``.
+    """
     if role == "holdout":
         if repo is None or freeze_tag is None:
             raise AccessError("holdout build requires the repository and freeze tag")
@@ -168,13 +175,30 @@ def build(
                 FROM read_json([{files}], format = 'array', union_by_name = true,
                                filename = true) r
                 JOIN manifest m ON r.filename = m.path""")
-        for name, sql in _stg_views(con, set(by_endpoint)).items():
-            con.sql(f"CREATE VIEW stg_{name} AS {sql}")
-        _check_seasons(con, allowed_seasons)
+        create_derived(con, set(by_endpoint), allowed_seasons, references, clean)
     finally:
         con.close()
     os.replace(tmp, target)
     return target
+
+
+def create_derived(
+    con: duckdb.DuckDBPyConnection,
+    present: set[str],
+    allowed_seasons: list[int],
+    references: list[dict] | None = None,
+    clean: canonical.CleanConfig | None = None,
+) -> None:
+    """Staging views and canonical tables on top of the ``raw_*`` tables of ``con``."""
+    for name, sql in _stg_views(con, present).items():
+        con.sql(f"CREATE VIEW stg_{name} AS {sql}")
+    refs = canonical.load_references() if references is None else references
+    canonical.create(
+        con,
+        [r for r in refs if r["season"] in allowed_seasons],  # dev never loads 2025 rows
+        canonical.CleanConfig.from_config() if clean is None else clean,
+    )
+    _check_seasons(con, allowed_seasons)
 
 
 def _check_seasons(con: duckdb.DuckDBPyConnection, allowed: list[int]) -> None:
@@ -188,7 +212,7 @@ def _check_seasons(con: duckdb.DuckDBPyConnection, allowed: list[int]) -> None:
     ).fetchall()
     if bad:
         raise AccessError(f"cache contains disallowed seasons {sorted(r[0] for r in bad)}")
-    for t in sorted(tables - {"raw_sessions", "raw_meetings"}):
+    for t in sorted(t for t in tables - {"raw_sessions", "raw_meetings"} if t.startswith("raw_")):
         orphans = con.sql(
             f"SELECT count(*) FROM {t} "
             "WHERE session_key NOT IN (SELECT session_key FROM raw_sessions)"

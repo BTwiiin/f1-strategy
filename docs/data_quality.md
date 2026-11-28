@@ -1,0 +1,71 @@
+# Data quality (OpenF1, 2023–2024)
+
+Analysis record for M3. This file lists the issues confirmed on the development data and how the canonical tables handle each one. Classification rules are in [`evaluation.md`](evaluation.md#lap-classification). Counts are for race sessions unless stated otherwise. Current per-race coverage is in `reports/laps_dev.md`.
+
+## Confirmed issues
+
+| Issue | Evidence | Handling |
+|---|---|---|
+| **Stint start on the in-lap** | In 189 race stint boundaries, OpenF1's `lap_start` is the in-lap, while `is_pit_out_lap` and `pit.lap_number` place the out-lap one lap later. All 189 are at Melbourne, Montreal and Monaco in both seasons; the cause is not established. Everywhere else `lap_start` is the pit-out lap (1,519 boundaries). | The boundary moves to the pit-out lap (`boundary_source = shifted`), and the in-lap returns to the previous set. Without the shift, tyre age would be one lap too high for the rest of each such stint. Wet-tyre detection also uses the canonical start: OpenF1's own stint record would have flagged 32 race laps as wet one lap before the tyre change could be seen. The M2 view `stg_stints` keeps OpenF1's timestamp, so in these races it shows the next stint from the in-lap start (115 forecast origins). Forecasting code reads `stints_clean`. |
+| **Unconfirmed boundaries** | 7 race boundaries have no pit-out flag on the stint's first lap or on the lap after it. | Kept at OpenF1's lap (`openf1`) and reported per race. |
+| **Zero-length stints** | 28 race stints with `lap_end = lap_start − 1`, at lap 1 or at tyre changes under a red flag. | Dropped. |
+| **Non-monotonic stint starts** | Practice sessions, e.g. 2023 Hungary FP1, where 88 stints also have no compound. | A stint ends before the earliest later start. Stints may end up empty (31 across all sessions) but never overlap. |
+| **No pit records** | The `pit` endpoint is empty for the first six 2023 races. `stop_duration` is missing in 90% of pit rows, and `lane_duration` equals `pit_duration`. | Stops come from stint boundaries and pit-out laps (`pit_stops.sources`). Only lane durations are kept. |
+| **Stops without a tyre change** | 27 race stops (pit records or pit-out laps with no stint change), outside red flags. | `pit_stops.tyre_change = false`. Their in-laps and out-laps are still pit laps. |
+| **Laps without timing** | 204 race laps have no duration: lap 1 timing gaps, retirement laps, and laps logged after the chequered flag in 16 races. | `no_timing` or `post_finish`. A stint never extends past the first finish after its start. |
+| **Inconsistent timing** | Monza 2023 has no lap 51 for 7 drivers, and laps 50–51 have start-to-start gaps 340–410 s longer than their durations. Las Vegas 2024 has 17 laps whose sector sum is 0.5 s off. | `timing_inconsistent`. |
+| **Simultaneous lap-1 starts** | Every car's lap 1 has the same start time. | The leader lap goes to the earlier lap end. |
+| **No compound designation** | OpenF1 gives only relative labels (S/M/H, INTERMEDIATE, WET, UNKNOWN, TEST_UNKNOWN). | C-codes come from `config/reference/events.csv`, taken from Pirelli releases with a URL per race. |
+| **Wet races** | Intermediates or wets were used at Monaco 2023, Zandvoort 2023, Canada 2024, Silverstone 2024 and São Paulo 2024. The rainfall indicator also fires in four races with no intermediates. | `wet_conditions` applies from the first wet stint onward. Race-level `dry` is retrospective. Rainfall is a column only. |
+| **Race distance** | The completed distance is shorter than scheduled at Monza 2023 (51 of 53 laps) and São Paulo 2024 (69 of 71), both after aborted starts. | `race_eligibility` uses the laps completed by the leader before the flag. |
+| **Track status** | There is no track-status endpoint. `GREEN` flags in races mean only "pit exit open". | A state machine over race-control messages ([`evaluation.md`](evaluation.md#lap-classification)). It was checked on the data:<br>• "VSC ending" is followed by TRACK CLEAR 13–15 s later (13/13), and "SC in this lap" by TRACK CLEAR about 80 s later (24/24).<br>• A VSC turned into an SC 3 times.<br>• Neutralised laps run at a median 1.51× (SC) and 1.20× (VSC) the clean pace of their race. |
+| **Lap deletions** | `driver_number` is empty. The driver, the lap number or the lap time appear only in the message text, in four formats. | Parsed into `lap_deletions`. A lap is matched by number, or by its time to the millisecond. 21 messages give neither (2 in races) and are listed in the report. |
+| **Context cadence** | Weather is sampled every 60 s. Intervals come every 4 s, with gaps of more than an hour under red flags; 58 clean laps have a "+N LAP" value. | As-of joins strictly before the lap start, with sample ages kept. Missing values never exclude a lap. |
+
+## Tyre-age semantics
+
+`tyre_age = tyre_age_at_start + (lap − lap_start) + 1`. The out-lap of a new set has age 1, and neutralised laps count.
+
+When a set appears to be reused within a weekend, its `tyre_age_at_start` equals the earlier stint's start age plus its lap count in 95–99% of candidate matches. So OpenF1 counts out-laps and in-laps over its own stint ranges. This shows consistency with OpenF1's bookkeeping, not independent verification: set identity is not observed. Its reliability for prediction is an M4 topic.
+
+## Availability at the forecast origin
+
+For every candidate next-stint origin (1,451), the fitted stint's `stints_clean` record has `available_at` exactly equal to t0 (the out-lap start). The previous stint's end is likewise available at t0. Under the strict rule `available_at < t0`, neither is visible at t0, so no record carries information about the fitted set before the car leaves the pit lane.
+
+The information set in [`forecasting.md`](forecasting.md#t1-next-stint-forecast-primary) adds the fitted compound and initial tyre age explicitly. The forecasting harness therefore takes exactly these two fields from the stint record with `available_at = t0`, and nothing else from that record. Fields known only later, such as the stint end, stay masked.
+
+## Assumptions
+
+- `is_pit_out_lap` identifies the out-lap when it conflicts with OpenF1's stint start.
+- Flags are matched to laps by time overlap only, because marshal sectors cannot be mapped to car positions.
+- An in-lap's status is known once the following lap starts. A lap is classified only when every record it depends on is available; otherwise it is never available.
+
+## Limitations carried into M4
+
+M4 resolves each of these with evidence, or accepts it explicitly in `modelling_plan.md`.
+
+**Practice and qualifying.** Classification is structural only: there is no outlier rule, and push, cool-down and long-run laps are not distinguished.
+- **Restarts within a session:** prefix invariance does not hold within these sessions across restarts (qualifying segments, practice). A later stint changes how earlier boundaries and stint ends are decided. Every defined checkpoint (race start, in-race t0) comes after these sessions end, when the truncated and full data coincide. A checkpoint inside a practice or qualifying session needs this fixed first.
+- **Never available:** 2,148 practice laps and 474 qualifying laps can never be released to forecasts, mostly laps after a session's last finish.
+- **Stints:** 307 practice stints have no usable compound (UNKNOWN or TEST_UNKNOWN; most are in 2023 Hungary FP1). 54 practice and qualifying boundaries are not confirmed by a pit-out flag, and 18 stints are empty after reconstruction.
+- **Lap deletions:** 19 practice and qualifying messages cannot be matched to a lap.
+- **Alternative tyre allocation:** qualifying compound use was prescribed per segment at the 2023 Hungarian and Italian Grands Prix; the stint counts are dominated by HARD. Qualifying-gap features must account for this.
+
+**Compound × tyre-age support.** The support in `reports/laps_dev.md` is pooled over 2023–2024 and uses the final classification. The contract requires support computed on each walk-forward training window, which is smaller early in 2024.
+- **Supported runs:**
+
+  | Compound | Ages with support |
+  |---|---|
+  | C1 | 2–37 |
+  | C2 | 2–46 |
+  | C3 | 2–52 |
+  | C4 | 2–43 |
+  | C5 | 2–15 |
+- **C5 is thin:** 335 clean race laps in 44 stints. C1 appears in 11 races. C0 was not nominated.
+- **Long tails:** the oldest ages (up to 79 laps on C3) come from long stints after lap-1 red flags.
+- **Labels move:** one C-code carries different relative labels at different events (C3 is hard, medium or soft).
+- **Open questions for M4:** the reference age, the age at which contiguity is measured, and whether age 2 (the first lap after the out-lap) is representative.
+
+**Forecast coverage.** 8% of eligible next-stint origins have no clean target at stint laps 1–15: 63 one-lap stints, 31 of two or three laps, and 5 longer stints whose laps were all neutralised or red-flagged. The censoring diagnostic (stints that reached h against those that did not) is part of M5.
+
+**Track status.** Flags are matched to laps by time only: 1,160 clean race laps overlap a single yellow and are recorded, not excluded. Double-yellow laps run at 1.008× the clean median, so whether excluding them is needed is open.

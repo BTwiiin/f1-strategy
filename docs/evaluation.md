@@ -78,7 +78,7 @@ Each use of a race has its own mechanical rule. Excluded races and observations 
 
 - **Prediction availability:** decided only from information available before the checkpoint. If no supported plan exists, the output is an abstention. The share of predicted races that turn out to be scoreable is reported.
 - **Lap-level use:** clean-lap rules remove non-green, pit, first, deleted and outlier laps ([Lap classification](#lap-classification)). Every excluded lap has exactly one primary reason.
-- **Strategy-level scoring (E2–E4):** the race uses no intermediate or wet tyre, has no red flag after lap 1 (race-control lap ≥ 2), and has a green-flag lap share of at least `eligibility.min_green_flag_lap_share` (provisional 0.80; dev-only sensitivity at 0.70 and 0.90). These race-level properties are retrospective: they are known only after the session ends and never enter a forecast.
+- **Strategy-level scoring (E2–E4):** the race uses no intermediate or wet tyre, has no red flag after lap 1 (race-control lap ≥ 2), and has a green-flag lap share of at least `eligibility.min_green_flag_lap_share` (provisional 0.80; dev-only sensitivity at 0.70 and 0.90). These race-level properties are retrospective: they are fixed at the chequered flag and never enter a forecast.
 - **Pit-loss window:** the in-lap and the out-lap (`eligibility.pit_loss_window`).
   - A plan is excluded from strategy scoring when an SC or VSC period overlaps the window of any of its stops.
   - Also excluding stops adjacent to a neutralisation is dev-only.
@@ -119,7 +119,13 @@ Every lap is classified only from records available before its own `available_at
 
 A missing weather, gap or position value never excludes a lap.
 
-**Green-flag share** (race level, retrospective): the share of the laps completed by the winner whose leader lap does not overlap SC, VSC, red or unknown. The leader lap is the first car to start that lap number. A leader lap without a known end is not green.
+**Green-flag share** (race level, retrospective): the share of the laps completed by the winner whose leader lap does not overlap SC, VSC, red or unknown. The leader lap is the first car to start that lap number; ties go to the earlier lap end. A leader lap without a known end is not green.
+
+**Amendments after the definitions were committed (`a0c688b`).** Two changes were made during M3 implementation, before M3 acceptance, and recorded here instead of rewriting that commit. Neither changes any lap's exclusion reason. The coverage report was regenerated after both.
+- **Retrospective race properties** are fixed at the chequered flag rather than when the session ends. Every input is restricted to records known by the flag, and the row becomes available once the leader laps it counts are classified. The committed timing (session end) could still move after the flag, through cool-down laps, so an earlier view could change.
+- **Leader-lap ties** go to the earlier lap end. All cars share the lap-1 start time, so without this rule the lap-1 leader, and hence the green-flag share, was not deterministic.
+
+The laps completed by the winner are counted as the leader laps started before the flag. This equals the classified winner's lap count in all 46 development races.
 
 ## Data support
 

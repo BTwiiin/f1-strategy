@@ -39,7 +39,7 @@ Complexity is added only when development validation shows it is needed.
 
 This is the mathematical baseline. The generator is reused for E1 in M5–M6.
 
-### M2. OpenF1 ingestion
+### M2. OpenF1 ingestion (done)
 
 **Deliverables:**
 - **Client:** raw JSON cache and request manifest; rate limits, retries, resumable.
@@ -60,7 +60,7 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
   - `as_of` hides records after the checkpoint;
   - rewriting future rows does not change earlier views.
 
-### M3. Canonical laps and coverage
+### M3. Canonical laps and coverage (done)
 
 **Deliverables:**
 - **Typed tables:** for laps, stints, pit stops and track status.
@@ -95,6 +95,7 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
 
 **Acceptance:**
 - Every deferred decision cites evidence from the analysis.
+- Every M3 limitation listed in [`docs/data_quality.md`](docs/data_quality.md#limitations-carried-into-m4) is resolved or explicitly accepted.
 - `modelling_plan.md` is committed before any model-comparison result is computed.
 - All reads go through the development access layer.
 

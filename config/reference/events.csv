@@ -1,0 +1,47 @@
+season,meeting_key,meeting_name,event_rules,race_laps,hard,medium,soft,source
+2023,1141,Bahrain Grand Prix,,57,C1,C2,C3,https://www.formula1.com/en/latest/article/pirelli-confirm-tyre-choices-for-first-three-f1-races-of-2023-as-new.1xlpcTVaLqw0NeM3aYoyCt
+2023,1142,Saudi Arabian Grand Prix,,50,C2,C3,C4,https://www.formula1.com/en/latest/article/pirelli-confirm-tyre-choices-for-first-three-f1-races-of-2023-as-new.1xlpcTVaLqw0NeM3aYoyCt
+2023,1143,Australian Grand Prix,,58,C2,C3,C4,https://www.formula1.com/en/latest/article/pirelli-confirm-tyre-choices-for-first-three-f1-races-of-2023-as-new.1xlpcTVaLqw0NeM3aYoyCt
+2023,1207,Azerbaijan Grand Prix,,51,C3,C4,C5,https://press.pirelli.com/2023-tyre-compound-choices--azerbaijan-usa-and-italy/
+2023,1208,Miami Grand Prix,,57,C2,C3,C4,https://press.pirelli.com/2023-tyre-compound-choices--azerbaijan-usa-and-italy/
+2023,1210,Monaco Grand Prix,,78,C3,C4,C5,https://press.pirelli.com/2023-tyre-compound-choices--monaco-and-spain/
+2023,1211,Spanish Grand Prix,,66,C1,C2,C3,https://press.pirelli.com/2023-tyre-compound-choices--monaco-and-spain/
+2023,1212,Canadian Grand Prix,,70,C3,C4,C5,https://press.pirelli.com/2023-tyre-compound-choices--canada-austria-and-great-britain/
+2023,1213,Austrian Grand Prix,,71,C3,C4,C5,https://press.pirelli.com/2023-tyre-compound-choices--canada-austria-and-great-britain/
+2023,1214,British Grand Prix,,52,C1,C2,C3,https://press.pirelli.com/2023-tyre-compound-choices--canada-austria-and-great-britain/
+2023,1215,Hungarian Grand Prix,,70,C3,C4,C5,https://press.pirelli.com/tyre-news-and-nominations-for-hungary-and-belgium/
+2023,1216,Belgian Grand Prix,,44,C2,C3,C4,https://press.pirelli.com/tyre-news-and-nominations-for-hungary-and-belgium/
+2023,1217,Dutch Grand Prix,,72,C1,C2,C3,https://press.pirelli.com/news-and-tyre-choices-for-zandvoort-and-monza/
+2023,1218,Italian Grand Prix,,53,C3,C4,C5,https://press.pirelli.com/news-and-tyre-choices-for-zandvoort-and-monza/
+2023,1219,Singapore Grand Prix,,62,C3,C4,C5,https://press.pirelli.com/unchanged-nominations-for-singapore-japan-and-qatar--in-name-at-least/
+2023,1220,Japanese Grand Prix,,53,C1,C2,C3,https://press.pirelli.com/unchanged-nominations-for-singapore-japan-and-qatar--in-name-at-least/
+2023,1221,Qatar Grand Prix,2023_qatar,57,C1,C2,C3,https://press.pirelli.com/unchanged-nominations-for-singapore-japan-and-qatar--in-name-at-least/
+2023,1222,United States Grand Prix,,56,C2,C3,C4,https://press.pirelli.com/two-confirmations-and-an-innovation-in-the-tyre-choices-for-the-american-continent/
+2023,1223,Mexico City Grand Prix,,71,C3,C4,C5,https://press.pirelli.com/two-confirmations-and-an-innovation-in-the-tyre-choices-for-the-american-continent/
+2023,1224,São Paulo Grand Prix,,71,C2,C3,C4,https://press.pirelli.com/two-confirmations-and-an-innovation-in-the-tyre-choices-for-the-american-continent/
+2023,1225,Las Vegas Grand Prix,,50,C3,C4,C5,https://press.pirelli.com/a-soft-landing-for-the-2023-world-championship/
+2023,1226,Abu Dhabi Grand Prix,,58,C3,C4,C5,https://press.pirelli.com/a-soft-landing-for-the-2023-world-championship/
+2024,1229,Bahrain Grand Prix,,57,C1,C2,C3,https://press.pirelli.com/pirelli-nominates-the-compounds-for-the-start-of-2024/
+2024,1230,Saudi Arabian Grand Prix,,50,C2,C3,C4,https://press.pirelli.com/pirelli-nominates-the-compounds-for-the-start-of-2024/
+2024,1231,Australian Grand Prix,,58,C3,C4,C5,https://press.pirelli.com/pirelli-nominates-the-compounds-for-the-start-of-2024/
+2024,1232,Japanese Grand Prix,,53,C1,C2,C3,https://press.pirelli.com/these-are-the-p-zero-compounds-for-suzuka-shanghai-and-miami/
+2024,1233,Chinese Grand Prix,,56,C2,C3,C4,https://press.pirelli.com/these-are-the-p-zero-compounds-for-suzuka-shanghai-and-miami/
+2024,1234,Miami Grand Prix,,57,C2,C3,C4,https://press.pirelli.com/these-are-the-p-zero-compounds-for-suzuka-shanghai-and-miami/
+2024,1235,Emilia Romagna Grand Prix,,63,C3,C4,C5,https://press.pirelli.com/same-soft-trio-for-imola-monaco-and-montreal/
+2024,1236,Monaco Grand Prix,,78,C3,C4,C5,https://press.pirelli.com/same-soft-trio-for-imola-monaco-and-montreal/
+2024,1237,Canadian Grand Prix,,70,C3,C4,C5,https://press.pirelli.com/same-soft-trio-for-imola-monaco-and-montreal/
+2024,1238,Spanish Grand Prix,,66,C1,C2,C3,https://press.pirelli.com/no-surprises-for-the-compounds-for-spain-austria-and-great-britain/
+2024,1239,Austrian Grand Prix,,71,C3,C4,C5,https://press.pirelli.com/no-surprises-for-the-compounds-for-spain-austria-and-great-britain/
+2024,1240,British Grand Prix,,52,C1,C2,C3,https://press.pirelli.com/no-surprises-for-the-compounds-for-spain-austria-and-great-britain/
+2024,1241,Hungarian Grand Prix,,70,C3,C4,C5,https://press.pirelli.com/all-compounds-on-track-over-next-three-races/
+2024,1242,Belgian Grand Prix,,44,C2,C3,C4,https://press.pirelli.com/all-compounds-on-track-over-next-three-races/
+2024,1243,Dutch Grand Prix,,72,C1,C2,C3,https://press.pirelli.com/all-compounds-on-track-over-next-three-races/
+2024,1244,Italian Grand Prix,,53,C3,C4,C5,https://press.pirelli.com/a-soft-september-for-pirelli-in-f1-compounds-confirmed-for-monza-baku-and-singapore/
+2024,1245,Azerbaijan Grand Prix,,51,C3,C4,C5,https://press.pirelli.com/a-soft-september-for-pirelli-in-f1-compounds-confirmed-for-monza-baku-and-singapore/
+2024,1246,Singapore Grand Prix,,62,C3,C4,C5,https://press.pirelli.com/a-soft-september-for-pirelli-in-f1-compounds-confirmed-for-monza-baku-and-singapore/
+2024,1247,United States Grand Prix,,56,C2,C3,C4,https://press.pirelli.com/these-are-the-tyres-for-the-americas/
+2024,1248,Mexico City Grand Prix,,71,C3,C4,C5,https://press.pirelli.com/these-are-the-tyres-for-the-americas/
+2024,1249,São Paulo Grand Prix,,71,C3,C4,C5,https://press.pirelli.com/these-are-the-tyres-for-the-americas/
+2024,1250,Las Vegas Grand Prix,,50,C3,C4,C5,https://press.pirelli.com/all-compounds-on-track-to-end-the-season/
+2024,1251,Qatar Grand Prix,,57,C1,C2,C3,https://press.pirelli.com/all-compounds-on-track-to-end-the-season/
+2024,1252,Abu Dhabi Grand Prix,,58,C3,C4,C5,https://press.pirelli.com/all-compounds-on-track-to-end-the-season/

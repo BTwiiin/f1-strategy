@@ -1,6 +1,14 @@
 # Season-wide dry-race tyre rules applied to every event unless an event file overrides them.
-# Source: FIA 2025 Formula 1 Sporting Regulations, Issue 1, Art. 30.5 m). Wording for
-# 2023 and 2024 is checked when event reference tables are built (M3).
+# Sources (same wording in each): FIA 2023 Formula 1 Sporting Regulations, Issue 2
+# (30 Sep 2022), Art. 30.5 n); FIA 2024 Formula 1 Sporting Regulations, Issue 4 (13 Feb 2024),
+# Art. 30.5 l) (lettered m) in earlier issues); FIA 2025 Formula 1 Sporting Regulations,
+# Issue 1, Art. 30.5 m). Unless intermediate or wet tyres are used, a driver must use at least
+# two different dry-weather specifications in the race, at least one of them a mandatory
+# dry-weather race specification (up to two per event, Art. 30.2 c) ii)).
+# Assumption: the mandatory race specifications are the two harder nominated compounds (as in
+# the FIA event note "2024 Abu Dhabi Grand Prix - Event Notes - Pirelli Preview": C3, C4). Two
+# distinct dry compounds then always include one of them, so min_distinct_dry_compounds = 2
+# encodes the rule. Later issues of the 2023 and 2024 regulations were not checked.
 #
 # Event-specific files (config/events/<season>_<event>.toml) may override these keys and
 # add optional rules, each with a cited source:

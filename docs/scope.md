@@ -59,7 +59,7 @@ Known consequence: at circuits where track position dominates, the simulator wil
 A plan is a starting compound, an ordered compound sequence, a pit-lap sequence and an optional initial tyre age per stint. Legal plans are enumerated from event rules in `config/events/`; rules are never hard-coded.
 
 - **Compounds:** modelled by absolute designation (C0–C6). Relative labels (`SOFT/MEDIUM/HARD`) are used for event rules and presentation.
-- **Tyre age:** counts every lap on a set, including neutralised laps. The first lap on a new set has age 1. The mapping from OpenF1 stint fields to this convention is verified in M3.
+- **Tyre age:** counts every lap on a set, including neutralised laps. The first lap on a new set has age 1. From OpenF1: `tyre_age_at_start + (lap − lap_start) + 1`, with stint starts moved to the pit-out lap where OpenF1 starts them on the in-lap ([`data_quality.md`](data_quality.md#tyre-age-semantics)).
 - **Pit lap:** the in-lap; the next stint starts with the out-lap. Pit laps are strictly increasing within `[1, race_laps − 1]`.
 - **Plan identifier:** for example `C3[0]-C2[0]@20` (compounds with initial ages, then pit laps).
 - **Initial age:** only the starting set may have a non-zero initial age.

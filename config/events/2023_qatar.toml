@@ -1,0 +1,7 @@
+# 2023 Qatar Grand Prix: maximum 18 laps per set for the race, including the set's
+# history from earlier sessions. Source: FIA statement "Treatment of tyres for the 2023
+# FIA Formula 1 Qatar Grand Prix - UPDATE" (8 October 2023),
+# https://www.fia.com/news/fia-statement-treatment-tyres-2023-fia-formula-1-qatar-grand-prix
+
+[tyre_rules]
+max_set_age_laps = 18

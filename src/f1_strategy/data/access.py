@@ -13,8 +13,10 @@ from pathlib import Path
 
 import duckdb
 
+from f1_strategy.data import canonical, sql
+
 ROLES = ("dev", "holdout")
-UNGATED = ("meetings", "sessions")
+UNGATED = ("meetings", "sessions", *canonical.REFERENCE)
 GATED = (
     "drivers",
     "laps",
@@ -26,7 +28,15 @@ GATED = (
     "position",
     "session_result",
     "starting_grid",
+    *canonical.TABLES,
+    *canonical.RETROSPECTIVE,
 )
+# Derived tables are stored under their own name; source records under ``stg_<name>``.
+DERIVED = (*canonical.REFERENCE, *canonical.TABLES, *canonical.RETROSPECTIVE)
+
+
+def relation(table: str) -> str:
+    return table if table in DERIVED else f"stg_{table}"
 
 
 class AccessError(PermissionError):
@@ -89,24 +99,31 @@ class Access:
 
     def tables(self) -> list[str]:
         names = {r[0] for r in self.con.sql("SELECT view_name FROM duckdb_views()").fetchall()}
-        return [t for t in UNGATED + GATED if f"stg_{t}" in names]
+        names |= {r[0] for r in self.con.sql("SELECT table_name FROM duckdb_tables()").fetchall()}
+        return [t for t in UNGATED + GATED if relation(t) in names]
 
     def as_of(self, table: str, t: datetime) -> duckdb.DuckDBPyRelation:
         if t.tzinfo is None:
             raise ValueError("cutoff must be timezone-aware")
         if table in UNGATED:
-            return self.con.sql(f"SELECT * FROM stg_{table}")
+            return self.con.sql(f"SELECT * FROM {relation(table)}")
         if table not in GATED:
             raise ValueError(f"unknown table {table!r}")
-        if table == "stints":
-            # A stint ongoing at t has an unknown end: its lap_end is masked.
+        # Interval ends not yet reached at t are unknown: masked until they become available.
+        masked = {"stints": "lap_end", "stints_clean": "lap_end", "track_status": "end_at"}
+        if table in masked:
+            col = masked[table]
             return self.con.sql(
-                "SELECT * EXCLUDE (end_available_at) REPLACE ("
-                "CASE WHEN end_available_at < $t THEN lap_end END AS lap_end) "
-                "FROM stg_stints WHERE available_at < $t",
+                f"SELECT * EXCLUDE (end_available_at) REPLACE ("
+                f"CASE WHEN end_available_at < $t THEN {col} END AS {col}) "
+                f"FROM {relation(table)} WHERE available_at < $t",
                 params={"t": t},
             )
-        return self.con.sql(f"SELECT * FROM stg_{table} WHERE available_at < $t", params={"t": t})
+        if table == "laps_clean":
+            return self.con.sql(sql.load("laps_as_of"), params={"t": t})
+        return self.con.sql(
+            f"SELECT * FROM {relation(table)} WHERE available_at < $t", params={"t": t}
+        )
 
     def race_start(self, session_key: int) -> datetime:
         """Pre-race checkpoint of a race session."""
