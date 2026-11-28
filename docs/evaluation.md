@@ -77,13 +77,49 @@ Later exposures are appended here.
 Each use of a race has its own mechanical rule. Excluded races and observations are kept as case studies.
 
 - **Prediction availability:** decided only from information available before the checkpoint. If no supported plan exists, the output is an abstention. The share of predicted races that turn out to be scoreable is reported.
-- **Lap-level use:** clean-lap rules (M3) remove non-green, pit, first, deleted and outlier laps. Every excluded lap has exactly one primary reason.
-- **Strategy-level scoring (E2–E4):** the race uses no intermediate or wet tyre, has no red flag after lap 1, and has a green-flag lap share of at least `eligibility.min_green_flag_lap_share` (provisional 0.80; dev-only sensitivity at 0.70 and 0.90).
+- **Lap-level use:** clean-lap rules remove non-green, pit, first, deleted and outlier laps ([Lap classification](#lap-classification)). Every excluded lap has exactly one primary reason.
+- **Strategy-level scoring (E2–E4):** the race uses no intermediate or wet tyre, has no red flag after lap 1 (race-control lap ≥ 2), and has a green-flag lap share of at least `eligibility.min_green_flag_lap_share` (provisional 0.80; dev-only sensitivity at 0.70 and 0.90). These race-level properties are retrospective: they are known only after the session ends and never enter a forecast.
 - **Pit-loss window:** the in-lap and the out-lap (`eligibility.pit_loss_window`).
   - A plan is excluded from strategy scoring when an SC or VSC period overlaps the window of any of its stops.
   - Also excluding stops adjacent to a neutralisation is dev-only.
 - **E3 minimum sample:** at least `eligibility.e3_min_drivers_per_plan_class` drivers per plan class (provisional K = 3).
 - **Insufficient support:** excludes the affected plans or comparisons, not the race. A compound with no comparable history is used only with a documented prior.
+
+### Lap classification
+
+Every lap is classified only from records available before its own `available_at` ([`scope.md`](scope.md#information-checkpoints)), so later records never change an earlier classification. Thresholds: `clean_laps.*` in `config/evaluation.toml`.
+
+**Track status** comes from race-control messages. Each message changes the state from its own timestamp onward:
+- `SESSION STARTED` → green; when a rolling-start procedure has been announced since the last red flag, → SC.
+- `SAFETY CAR DEPLOYED` → SC, and `VIRTUAL SAFETY CAR DEPLOYED` → VSC. Both last until `TRACK CLEAR`; neither "SC in this lap" nor "VSC ending" ends the neutralisation.
+- A red flag or `SESSION ABORTED` → red, until the next `SESSION STARTED`.
+- Chequered flag or `SESSION FINISHED` → finished.
+- **Unknown:** any transition that does not fit the sequence makes the state unknown until the next `TRACK CLEAR` or `SESSION STARTED`. A session is unknown until its first `SESSION STARTED`, and for its whole length if it has no race-control data. Unknown is never green.
+- **Yellow flags:** a yellow or double-yellow period lasts from its flag until a clear for the same sector, a track clear, a red flag or a session start.
+
+**Overlap.** A lap overlaps a state when the state's interval intersects `[date_start, date_end)`. Any partial overlap counts.
+
+**Primary exclusion reason:** the first that applies, in this order.
+
+| Reason | Condition |
+|---|---|
+| `no_timing` | no start time or no duration |
+| `post_finish` | the lap starts in the finished state |
+| `wet_conditions` | the lap is on intermediate or wet tyres, or an intermediate or wet stint of any driver in the session started before the lap ended |
+| `no_tyre_info` | no reconstructed stint, or the compound is not a slick |
+| `red_flag` | overlaps red |
+| `first_lap` | race lap 1, or a driver's first race lap starting after a restart from red |
+| `pit_lap` | in-lap or out-lap |
+| `neutralised` | overlaps SC or VSC |
+| `status_unknown` | overlaps unknown |
+| `double_yellow` | overlaps a double-yellow period (single-yellow overlap is recorded, not excluded) |
+| `timing_inconsistent` | the start of the next lap differs from start + duration by more than `timing_tolerance_s`, the next lap is missing, or the sector sum differs from the duration by more than `sector_tolerance_s` |
+| `outlier` | races only: duration > `outlier_ratio` × the median duration of laps without the reasons above that became available within the preceding `outlier_window_s`, when at least `outlier_min_reference_laps` such laps exist |
+| `deleted` | a race-control deletion that is in force at the checkpoint: deletions and reinstatements count only from their own timestamps |
+
+A missing weather, gap or position value never excludes a lap.
+
+**Green-flag share** (race level, retrospective): the share of the laps completed by the winner whose leader lap does not overlap SC, VSC, red or unknown. The leader lap is the first car to start that lap number. A leader lap without a known end is not green.
 
 ## Data support
 
@@ -244,8 +280,3 @@ Each is committed before the first result that uses it:
 - **E3 pace adjustment and placebo construction.**
 - **Green-flag pit-loss estimator.**
 - **Pirelli collection procedure.**
-- **Green-flag lap definition (before M3 coverage results):**
-  - partial overlap with a neutralisation;
-  - missing or conflicting statuses;
-  - local yellow flags;
-  - the denominator of the green-flag share.

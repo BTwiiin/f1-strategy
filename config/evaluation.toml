@@ -26,6 +26,14 @@ min_clean_laps_before_origin = 3  # provisional
 # Cumulative order of feature groups (docs/forecasting.md). Keep-rule values: modelling_plan.md (M4).
 group_order = ["F1_tyre", "F2_context", "F3_team_driver", "F4_weather", "F5_traffic", "F6_same_weekend"]  # fixed
 
+[clean_laps]
+# Lap classification thresholds. Rules: docs/evaluation.md (Lap classification).
+timing_tolerance_s = 1.0          # provisional: |next lap start - (start + duration)|
+sector_tolerance_s = 0.01         # provisional: |sector sum - duration|
+outlier_ratio = 1.07              # provisional: duration / rolling field median
+outlier_window_s = 600            # provisional: rolling reference window
+outlier_min_reference_laps = 20   # provisional: below this, no outlier test
+
 [eligibility]
 # Strategy-level scoring (E2-E4). Structural rules are defined in docs/evaluation.md.
 min_green_flag_lap_share = 0.80                  # provisional
