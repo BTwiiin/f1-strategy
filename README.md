@@ -30,6 +30,7 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv run pytest          # tests
+uv run pytest -m slow  # slow acceptance tests (E1), skipped by default
 uv run ruff check .    # lint
 uv run f1-strategy     # CLI entry point
 ```

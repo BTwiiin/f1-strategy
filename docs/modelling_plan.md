@@ -218,6 +218,12 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 - both hold with Student-t noise (4 degrees of freedom) and with AR(1) noise (ρ = 0.43, N4);
 - the bias under the tyre-management variant is recorded, not asserted.
 
+**Design** (approved before the run; values in `config/model.toml`, `[e1]`): 41 races per seed, mirroring development. Races 1–20 are history only (as 2023) and races 21–41 are scored (as 2024). Parameters are compared from the fit at the start of race 21 (20 races of history, the weakest realistic case); the MAE ratio uses races 21–41 only. Noise SD 0.39 s (N4 robust residual SD). The oracle uses the true δ, d and g with μ from the same t0 procedure, so the ratio isolates the cost of estimating the history parameters; the MAE of the noise-free truth is reported as context. The generator does not slow race laps 2–5, so E1 does not test the μ fallback (D16).
+
+**Result:** passed for Gaussian, Student-t and AR(1) noise (`synthetic/b2_recovery.py`, `tests/test_b2_e1.py`). Under correct specification, parameter estimation costs at most 0.05 % of MAE; the gap to the noise-free truth (4–8 %) comes from estimating μ at t0. The generator has one g and d per compound for all races, so the seed SDs say nothing about precision on real data.
+
+**Tyre management (recorded, not acted on):** B2 underestimates degradation by about 40 % for C1 and C2 (C3 stints never exceed the management threshold), while `g` is nearly unbiased (+0.0004 s/lap). The biased fit has a lower forecast error than the true parameters (B2/oracle MAE 0.98–0.99), so on-policy prediction error cannot reveal the bias. Consequence for M7: model-implied strategy comparisons are biased towards longer stints (fewer stops).
+
 The prior for unsupported compounds never fires in 2024 (every fitted C-code has history); it is tested on synthetic data only and recorded as unvalidated in development.
 
 ## M3 limitations

@@ -62,6 +62,11 @@ parameter_tolerance_sd = 3.0   # per parameter, in seed-replication SDs; seed-me
 max_mae_ratio = 1.10           # walk-forward MAE / MAE with the true parameters
 noise_df = 4.0
 noise_ar1 = 0.43
+# Walk-forward mirroring development: races 1-20 history only (as 2023), races 21-41 scored
+# (as 2024); parameters compared from the fit at the start of race 21.
+n_races = 41
+history_races = 20
+noise_sd = 0.39               # N4 robust residual SD (s)
 
 [gam]
 spline_degree = 3              # D7: cubic P-splines, second-order difference penalty

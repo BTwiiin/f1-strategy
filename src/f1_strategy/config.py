@@ -137,3 +137,6 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     _check(e1["max_mae_ratio"] >= 1, "e1.max_mae_ratio", "must be at least 1")
     _check(e1["noise_df"] > 2, "e1.noise_df", "must exceed 2 (finite variance)")
     _check(-1 < e1["noise_ar1"] < 1, "e1.noise_ar1", "must be in (-1, 1)")
+    _positive_int(e1, "e1", "history_races")
+    _positive_int(e1, "e1", "n_races", minimum=e1["history_races"] + 1)
+    _check(e1["noise_sd"] > 0, "e1.noise_sd", "must be positive")

@@ -34,5 +34,9 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers"]
-markers = ["data: needs the local development database (data/dev.duckdb with M3 tables)"]
+# Slow acceptance tests are skipped by default; run them with `pytest -m slow` (CI does).
+addopts = ["--strict-markers", "-m", "not slow"]
+markers = [
+    "data: needs the local development database (data/dev.duckdb with M3 tables)",
+    "slow: slow acceptance test (E1 recovery of B2), run explicitly with -m slow",
+]
