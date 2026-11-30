@@ -42,7 +42,8 @@ def _dry_sessions():
 
 
 def test_eligible_origins_reproduce_m3(table):
-    """The as-of eligibility equals M3's coverage report (reports/laps_dev.md) origin by origin."""
+    """The as-of eligibility equals M3's coverage report (reports/laps_dev.md) origin by
+    origin, apart from superseded empty stints, which are not origins."""
     _, t = table
     dry = _dry_sessions()
     ours = {
@@ -65,21 +66,23 @@ def test_eligible_origins_reproduce_m3(table):
         )
     finally:
         con.close()
-    assert ours == m3
+    # M3 also counted three empty stints superseded on the same out-lap (no targets).
+    assert m3 - ours == {(7787, 22, 3), (7787, 24, 3), (7787, 81, 3)}
+    assert ours <= m3
     assert by_season == {2023: 653, 2024: 654}
 
 
 # L1 races and the hard cases each one exercises (origins as session, driver, stint):
-# - Australia 2023 (7787): shifted boundaries after red flags, empty stints sharing t0 with
-#   the next stint, a lap deletion before t0.
-# - Monaco 2023 (9094): shifted boundary, an empty stint, wet transition, a deletion.
+# - Australia 2023 (7787): shifted boundaries after red flags; origins whose out-lap also
+#   starts a superseded empty stint (20, 3) and (22, 4); a lap deletion before t0.
+# - Monaco 2023 (9094): shifted boundaries, wet transition, a deletion.
 # - Austria 2023 (9118): track-limit deletions changing the clean-lap count and B0 window
 #   (no deletion in 2023-2024 flips eligibility itself; these change its input).
 # - Japan 2024 (9496): red flag on lap 1, so few laps known at early origins; a deletion.
 # - Qatar 2024 (9655): VSC upgraded to SC, several stops in one neutralisation; a deletion.
 L1_ORIGINS = {
-    7787: [(1, 2), (20, 2), (20, 3), (1, 3)],
-    9094: [(14, 2), (23, 2)],
+    7787: [(1, 2), (20, 3), (22, 4), (1, 3)],
+    9094: [(23, 2)],
     9118: [(44, 3), (22, 4)],
     9496: [(11, 3)],
     9655: [(81, 2)],
@@ -117,18 +120,20 @@ def test_l1_prefix_invariance_on_real_races(table, tmp_path):
 
 
 def test_l1_cases_exercise_shifted_empty_and_deleted_laps(table):
-    """Guard the case list: it must contain a shifted boundary, an empty stint and an origin
-    whose clean-lap count is reduced by a deletion before t0."""
+    """Guard the case list: it must contain a shifted boundary, an origin whose out-lap also
+    starts a superseded empty stint, and origins whose clean-lap count is reduced by a
+    deletion before t0."""
     acc = Access("dev", DB_DIR, dev_seasons=DEV)
     try:
         keys = [(sk, d, k) for sk, cases in L1_ORIGINS.items() for d, k in cases]
         rows = acc.con.sql(
-            "SELECT session_key, driver_number, stint_number, boundary_source, lap_end < lap_start "
-            "FROM stints_clean WHERE session_name = 'Race'"
+            "SELECT session_key, driver_number, stint_number, boundary_source, lap_start, "
+            "lap_end < lap_start FROM stints_clean WHERE session_name = 'Race'"
         ).fetchall()
-        info = {(sk, d, k): (src, empty) for sk, d, k, src, empty in rows}
-        assert any(info[c][0] == "shifted" and not info[c][1] for c in keys)
-        assert any(info[c][1] for c in keys)
+        info = {(sk, d, k): (src, start, empty) for sk, d, k, src, start, empty in rows}
+        assert any(info[c][0] == "shifted" for c in keys)
+        prev = [(c, (c[0], c[1], c[2] - 1)) for c in keys]
+        assert any(p in info and info[p][2] and info[p][1] == info[c][1] for c, p in prev)
         frame, t = table
         n_asof = {
             (sk, d, k): n
@@ -158,29 +163,41 @@ def test_l1_cases_exercise_shifted_empty_and_deleted_laps(table):
 
 
 def test_l3_fitted_set_on_every_real_origin(table):
-    """(a) Stint k + 1 is unknown at the t0 of stint k, except where an empty shifted stint and
-    the next stint start on the same out-lap (both records are known at that t0). (b) No
-    fitted stint is known before its t0."""
+    """(a) Stint k + 1 is unknown at the t0 of stint k. (b) No fitted stint is known before
+    its t0. Superseded empty stints, where (a) would fail, are not origins."""
     frame, _ = table
     acc = Access("dev", DB_DIR, dev_seasons=DEV)
     try:
-        shared = []
-        for sk, d, k, t0 in zip(
-            frame["session_key"],
-            frame["driver_number"],
-            frame["stint_number"],
-            frame["t0"],
-            strict=True,
-        ):
+        keys = ("session_key", "driver_number", "stint_number", "t0")
+        for sk, d, k, t0 in zip(*(frame[c] for c in keys), strict=True):
             sk, d, k = int(sk), int(d), int(k)
             assert acc.fitted_set(sk, d, k, t0 - EPS) is None, (sk, d, k)
             assert acc.fitted_set(sk, d, k, t0)["stint_number"] == k
-            if acc.fitted_set(sk, d, k + 1, t0) is not None:
-                shared.append((sk, d, k))
+            assert acc.fitted_set(sk, d, k + 1, t0) is None, (sk, d, k)
     finally:
         acc.close()
-    assert sorted(shared) == [(7787, 20, 2), (7787, 22, 3), (7787, 24, 3), (7787, 55, 2),
-                              (7787, 63, 2), (7787, 81, 3), (9094, 14, 2)]  # fmt: skip
+
+
+def test_no_origin_is_an_empty_stint_or_shares_t0(table):
+    """No origin's stint ends before it starts, and no driver has two origins at one t0
+    (the shared-t0 cases at Melbourne and Monaco 2023 are superseded empty stints)."""
+    frame, _ = table
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        empty = set(
+            acc.con.sql(
+                "SELECT session_key, driver_number, stint_number FROM stints_clean "
+                "WHERE session_name = 'Race' AND lap_end < lap_start"
+            ).fetchall()
+        )
+    finally:
+        acc.close()
+    keys = list(
+        zip(frame["session_key"], frame["driver_number"], frame["stint_number"], strict=True)
+    )
+    assert len(empty) >= 7 and not empty & set(keys)
+    at_t0 = list(zip(frame["session_key"], frame["driver_number"], frame["t0"], strict=True))
+    assert len(set(at_t0)) == len(at_t0)
 
 
 def test_l5_target_laps_match_the_recorded_stint_laps(table):

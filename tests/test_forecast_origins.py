@@ -1,5 +1,6 @@
 """T1 origin table (M5, S1) on the synthetic race: leakage tests L1, L3 and L4."""
 
+import copy
 from datetime import timedelta
 
 import pytest
@@ -167,3 +168,34 @@ def test_t0_must_be_timezone_aware(race):
     acc, _ = race
     with pytest.raises(ValueError, match="timezone"):
         acc.fitted_set(RACE, 2, 2, at(722).replace(tzinfo=None))
+
+
+def _with_messages(api, *messages):
+    """``api`` with extra race-control messages, cloned from an existing deletion message."""
+    api = copy.deepcopy(api)
+    key = ("race_control", (("session_key", RACE),))
+    template = next(m for m in api[key] if "DELETED" in m["message"])
+    extra = [{**template, "date": at(t).isoformat(), "message": m} for t, m in messages]
+    api[key] = sorted(api[key] + extra, key=lambda m: m["date"])
+    return api
+
+
+def test_l4_deletion_before_t0_makes_the_origin_ineligible(tmp_path, references):
+    """Driver 1 has exactly 3 clean laps known at its t0 (540): laps 2, 3 and 4. Deleting
+    lap 3 at 400 drops it to 2 (ineligible); a reinstatement at 480, still before t0,
+    restores it. A reinstatement after t0 does not."""
+    delete = (400, "CAR 1 (AAA) TIME 1:30.000 DELETED - TRACK LIMITS AT TURN 4 LAP 3 15:06:40")
+    cases = {
+        "deleted": ([delete], 2, False),
+        "reinstated": ([delete, (480, "CAR 1 (AAA) LAP 3 WILL BE REINSTATED")], 3, True),
+        "late": ([delete, (600, "CAR 1 (AAA) LAP 3 WILL BE REINSTATED")], 2, False),
+    }
+    for name, (messages, n, eligible) in cases.items():
+        db = _build(tmp_path, _with_messages(rich_api(), *messages), references, name)
+        acc = Access("dev", db, dev_seasons=DEV)
+        try:
+            f = _features(acc, RACE, 1, 2, at(540))
+            assert (f["n_clean_before"], f["eligible"]) == (n, eligible), name
+            assert f["b0_n"] == n, name
+        finally:
+            acc.close()
