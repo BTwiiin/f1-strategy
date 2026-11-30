@@ -90,7 +90,8 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     _check(
         ab["noninferiority_margin_s"] > 0, "ablation.noninferiority_margin_s", "must be positive"
     )
-    _check(ab["noninferiority_check_z"] > 0, "ablation.noninferiority_check_z", "must be positive")
+    _check(0 < ab["noninferiority_power"] < 1, "ablation.noninferiority_power", "must be in (0, 1)")
+    _check(0 < ab["ci_level"] < 1, "ablation.ci_level", "must be in (0, 1)")
     _check(
         set(ab["noninferiority_horizons"]) <= set(evaluation["forecast"]["horizons"]),
         "ablation.noninferiority_horizons",
@@ -101,6 +102,13 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
         1 <= met["post_stop_min_laps"] <= met["post_stop_laps"],
         "metrics.post_stop_min_laps",
         "must be between 1 and post_stop_laps",
+    )
+    _check(
+        met["post_stop_laps"]
+        < met["post_stop_max_stint_lap"]
+        <= evaluation["forecast"]["max_stint_lap"],
+        "metrics.post_stop_max_stint_lap",
+        "must exceed post_stop_laps and lie within the forecast window",
     )
     _positive_int(met, "metrics", "slope_min_laps", minimum=2)
     _check(

@@ -118,7 +118,10 @@ def test_validate_rejects_invalid_common_trend(evaluation, model, key, value, me
     ("section", "key", "value", "message"),
     [
         ("ablation", "noninferiority_margin_s", 0.0, "noninferiority_margin_s"),
-        ("ablation", "noninferiority_check_z", -1.0, "noninferiority_check_z"),
+        ("ablation", "noninferiority_power", 1.0, "noninferiority_power"),
+        ("ablation", "ci_level", 0.0, "ci_level"),
+        ("metrics", "post_stop_max_stint_lap", 3, "post_stop_max_stint_lap"),
+        ("metrics", "post_stop_max_stint_lap", 16, "post_stop_max_stint_lap"),
         ("ablation", "noninferiority_horizons", [5, 20], "noninferiority_horizons"),
         ("metrics", "post_stop_min_laps", 4, "post_stop_min_laps"),
         ("metrics", "slope_min_laps", 1, "slope_min_laps"),

@@ -189,8 +189,8 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 - **One common scored set:** the targets scored by every rung. Every headline number and every D9 input uses it; a rung added later must not shrink it.
 - **MAE and RMSE:** pooled over target laps at stint laps ≤ h, as the N4 floor in D9. Coverage as defined in M3.
 - **Secondary, origin-weighted MAE:** the mean of per-origin MAEs (each over the origin's targets at stint laps ≤ h), by horizon, so that long stints do not dominate. Reported beside the pooled MAE on the same common scored set. It never enters D9 or any verdict.
-- **Post-stop level error:** predicted minus observed mean of the first 3 clean targets (at least 2).
-- **Degradation error:** predicted minus observed OLS slope over at least 5 clean targets spanning at least 5 stint laps.
+- **Post-stop level error:** predicted minus observed mean of the first 3 clean targets at stint laps ≤ 6 (at least 2), so the level is measured at the start of the stint.
+- **Degradation error:** predicted minus observed OLS slope over stint lap, on the same targets (at least 5 clean targets spanning at least 5 stint laps). Both are net slopes, including the common trend, so a model with the true degradation and the true `g` has zero error.
 - **Censoring diagnostic (H8):** origins that reached h against those that did not, by stint end type, at stint laps ≤ h and in the common window ≤ 5. Descriptive.
 - **End types:** green-flag stop, neutralised stop, red-flag stop, chequered flag, retirement (DNF, DNS or DSQ). Origins whose stint ends in retirement stay in the headline population (D11) and are reported as their own row in every breakdown by end type. Scoring refuses a dry race whose result status is incomplete (data check 14), so finishers are never classified as retirements by default.
 - **Uncertainty:** race-cluster bootstrap with a fixed seed; with about 20 races the intervals are approximate and reported as such.
@@ -204,7 +204,8 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 
 ### D19 Δ_NI re-check (makes D9 operational)
 - **Pair and timing:** B2 against B1 on the common scored set, before any D9 verdict.
-- **Check:** SD = race-cluster bootstrap SD of the paired MAE difference at h = 5 and h = 15. Δ_NI = 0.01 s is adequately powered if 2.49 × the larger SD ≤ 0.01 s (80 % power to pass at zero true deterioration, one-sided 5 %).
+- **Interval definition (all D9 and D17 intervals):** normal approximation with a race-cluster bootstrap SD: estimate ± z × SD, z = Φ⁻¹(0.95) = 1.645 for the 90 % interval (`ci_level`). The SD comes from B = 1000 race-cluster resamples with a fixed seed (`[metrics]` in config). Percentile intervals are not used: with about 20 races their tails are unstable, and the power factor below holds only under the normal approximation.
+- **Check:** SD = bootstrap SD of the paired MAE difference at h = 5 and h = 15. Δ_NI = 0.01 s is adequately powered if (Φ⁻¹(0.95) + Φ⁻¹(0.80)) × the larger SD = 2.49 × SD ≤ 0.01 s: with zero true deterioration, the upper 90 % bound then falls within the margin with 80 % probability (`noninferiority_power`).
 - **If not:** Δ_NI stays 0.01 s, a practical margin, and every non-inferiority result is labelled *underpowered*. Consequence: the non-inferiority condition then rejects groups more often than intended, which biases M6 toward fewer features. This is reported, never compensated by widening the margin. A non-inferiority failure counts as a fail under D9 even when the test is labelled underpowered.
 
 ### D20 If B2 does not beat B1 (rule for M6)

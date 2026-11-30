@@ -32,16 +32,17 @@ noise_floor_s = 0.43              # provisional: in-sample T1 floor at h = 10 (N
 min_race_share_same_sign = 0.60   # provisional
 ci_level = 0.90                   # provisional: race-cluster bootstrap interval
 noninferiority_margin_s = 0.01    # provisional: Delta_NI at the other horizons
-noninferiority_check_z = 2.49     # provisional (D19): z(0.95) + z(0.80); powered if z * SD <= margin
+noninferiority_power = 0.80       # provisional (D19): Delta_NI powered if (z(1 - (1 - ci_level) / 2) + z(power)) * SD <= margin
 noninferiority_horizons = [5, 15] # provisional (D19)
 
 [metrics]
 # D17. Provisional, and locked once the first real 2024 forecast errors are computed.
 post_stop_laps = 3                # provisional: first clean targets of the new stint
 post_stop_min_laps = 2            # provisional
+post_stop_max_stint_lap = 6       # provisional: the first clean targets lie at stint laps <= this
 slope_min_laps = 5                # provisional: degradation error, clean targets and stint-lap span
 censoring_common_window = 5       # provisional: stint laps
-bootstrap_samples = 1000          # provisional: race-cluster bootstrap
+bootstrap_samples = 1000          # provisional: race-cluster bootstrap (all intervals, D19)
 bootstrap_seed = 0                # provisional
 
 [intervals]
