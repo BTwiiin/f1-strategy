@@ -18,9 +18,10 @@ Predictive accuracy, model-implied strategy comparisons and empirically verifiab
 
 ## Status
 
-Evaluation contract (M0, revised) and synthetic core (M1). Next: OpenF1 ingestion (M2).
+Done: evaluation contract (M0, revised), synthetic core (M1), OpenF1 ingestion with a cutoff-gated access layer (M2), canonical clean laps and coverage (M3), exploratory analysis of 2023–2024 and the modelling plan (M4). Next: forecasting harness and baselines (M5).
 
 - [`docs/scope.md`](docs/scope.md), [`docs/forecasting.md`](docs/forecasting.md), [`docs/evaluation.md`](docs/evaluation.md): contract.
+- [`docs/modelling_plan.md`](docs/modelling_plan.md): data-dependent modelling decisions, with evidence from the [`notebooks/`](notebooks).
 - [`MVP_roadmap.md`](MVP_roadmap.md): milestones and acceptance criteria.
 
 ## Development
