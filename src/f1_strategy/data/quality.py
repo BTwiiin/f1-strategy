@@ -11,7 +11,7 @@ from typing import Any
 import duckdb
 
 from f1_strategy import config
-from f1_strategy.data import sql
+from f1_strategy.data import canonical, sql
 from f1_strategy.data.canonical import REASONS
 
 
@@ -31,6 +31,8 @@ def _connect(db: Path) -> duckdb.DuckDBPyConnection:
         horizons=forecast["horizons"],
     )
     sql.run(con, "laps_final")
+    canonical.create_result_status(con)
+    sql.run(con, "result_status_missing")
     return con
 
 

@@ -119,6 +119,7 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 
 ### D11 T1 population (structural)
 - **Primary:** eligible origins in all dry races. **Secondary:** strategy-eligible races.
+- **Origins:** a stint that the driver's next stint supersedes on the same out-lap (the empty stint a shifted boundary leaves after a red-flag tyre change) is not an origin. Eligible dry-race origins are therefore 650 (2023) and 654 (2024), against 653 and 654 in M3's coverage report ([erratum](data_quality.md#erratum-superseded-empty-stints)).
 - Training never filters on the current race's retrospective eligibility.
 
 ### D12 Current-race information (structural; 2024-coverage)
@@ -191,6 +192,7 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 - **Post-stop level error:** predicted minus observed mean of the first 3 clean targets (at least 2).
 - **Degradation error:** predicted minus observed OLS slope over at least 5 clean targets spanning at least 5 stint laps.
 - **Censoring diagnostic (H8):** origins that reached h against those that did not, by stint end type, at stint laps ≤ h and in the common window ≤ 5. Descriptive.
+- **End types:** green-flag stop, neutralised stop, red-flag stop, chequered flag, retirement (DNF, DNS or DSQ). Origins whose stint ends in retirement stay in the headline population (D11) and are reported as their own row in every breakdown by end type. Scoring refuses a dry race whose result status is incomplete (data check 14), so finishers are never classified as retirements by default.
 - **Uncertainty:** race-cluster bootstrap with a fixed seed; with about 20 races the intervals are approximate and reported as such.
 - `mu_fallback` origins are reported separately (D16).
 

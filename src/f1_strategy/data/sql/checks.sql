@@ -1,5 +1,6 @@
 -- M3 data checks: one row per check with its number of violations (all must be zero).
--- Needs the laps_final view. Variable: reasons (the allowed exclusion reasons).
+-- Needs the laps_final and result_status_missing views. Variable: reasons (the allowed
+-- exclusion reasons).
 
 SELECT "check", violations FROM (
     SELECT 1 AS n, 'lap rows differ from source laps' AS "check",
@@ -92,5 +93,9 @@ SELECT "check", violations FROM (
                           WHERE t.session_key = c.session_key AND t.kind = 'GREEN'
                             AND t.start_at <= c.date
                             AND (t.end_at IS NULL OR t.end_at > c.date)))
+
+    UNION ALL
+    SELECT 14, 'dry-race driver without result status (DNF, DNS and DSQ flags)',
+           (SELECT count(*) FROM result_status_missing)
 )
 ORDER BY n;

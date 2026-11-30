@@ -342,6 +342,23 @@ def _create_sources(con: duckdb.DuckDBPyConnection) -> None:
         con.sql(f"CREATE TEMP VIEW src_{name} AS {sql}")
 
 
+RESULT_STATUS = {"dnf": "BOOLEAN", "dns": "BOOLEAN", "dsq": "BOOLEAN"}
+
+
+def create_result_status(con: duckdb.DuckDBPyConnection) -> None:
+    """Temporary view ``result_status`` (session_key, driver_number, dnf, dns, dsq) over the
+    staged results, read at query time; flags missing from a partial cache read as NULL."""
+    have = {r[0] for r in con.sql("DESCRIBE stg_session_result").fetchall()}
+    flags = ", ".join(
+        f"CAST({c} AS {t}) AS {c}" if c in have else f"NULL::{t} AS {c}"
+        for c, t in RESULT_STATUS.items()
+    )
+    con.sql(
+        "CREATE OR REPLACE TEMP VIEW result_status AS "
+        f"SELECT session_key, driver_number, {flags} FROM stg_session_result"
+    )
+
+
 def _create_references(con: duckdb.DuckDBPyConnection, references: list[dict[str, Any]]) -> None:
     sql.run(con, "references")
     rules_cols = (

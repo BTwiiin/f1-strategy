@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from f1_strategy import config
-from f1_strategy.data import sql
+from f1_strategy.data import canonical, sql
 from f1_strategy.data.access import Access
 
 DB_DIR = config.CONFIG_DIR.parent / config.load("data")["db_dir"]
@@ -22,6 +22,8 @@ def open_dev(db_dir: Path = DB_DIR) -> Access:
         "dev", db_dir, dev_seasons=splits["burn_in_seasons"] + splits["development_seasons"]
     )
     sql.run(acc.con, "laps_final")
+    canonical.create_result_status(acc.con)
+    sql.run(acc.con, "stint_ends")
     sql.run(acc.con, "eda_stints")
     return acc
 
