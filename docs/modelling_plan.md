@@ -166,14 +166,15 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 - **Usable stop:** a tyre change in a dry past race, outside any neutralised window or red flag, with both pit laps timed and neither under unknown or double-yellow status. Stops without an availability time are never usable.
 - **Loss of one stop:** (in-lap − mean of the clean laps 1–3 laps before it) + (out-lap − mean of the clean laps 1–3 laps after it). Each side needs at least 2 clean reference laps, taken from the same stint as the pit lap they stand in for. This is the incremental time over a normal in-lap and out-lap on the same tyres ([`scope.md`](scope.md#pace-model)).
 - **Estimate for a race:** the median over usable stops at the same circuit in earlier races; with no earlier edition, the median over all earlier usable stops, labelled *global*. The target race's own stops are never used.
-- **Pit-loss error** ([`evaluation.md`](evaluation.md#metrics-and-baselines)): estimate minus the median of the race's own usable stops, for races with at least 5 usable stops; other races are reported as not scored.
+- **Pit-loss error** ([`evaluation.md`](evaluation.md#metrics-and-baselines)): estimate minus the median of the race's own usable stops, for races with at least 5 usable stops; other races are reported as not scored. Errors are reported separately for circuit and global estimates.
+- **Global fallback is flagged *unsupported*:** when the estimate is the global median (no usable stop at the circuit in earlier races, in practice no earlier edition), the value is flagged *unsupported* in every output that uses it, as forecasts from the prior for unsupported compounds are. In the parameter interface it carries `fallback_level["pit_loss"] = "global"` (`parameters.py`). The flag is on the value; it does not change the plan support labels of [`evaluation.md`](evaluation.md#data-support), which feed the feasibility gate fixed at M0.
 - **Rationale:** no model and no `g` enter, so the estimate is the same at every point of the common-trend grid. The trend cancels to first order; the remaining bias, of order 2 × (old minus new tyre slope), is about ±0.1 s. The median guards against stops with penalties or slow service, which are not filtered.
 
 ### D15 Baseline B1
 - B0 is the mean of the driver's last 3 clean laps known at t0 ([`forecasting.md`](forecasting.md#model-ladder)).
 - **Lookup:** `m(c, a)` = the C-code × tyre-age cell coefficients of a two-way fixed-effects least-squares fit with driver-race effects, on the B2 training sample (D16). Global, never by circuit (consistent with D3). A cell with fewer than `min_stints_per_age` stints takes the value of the nearest estimated age on that compound.
 - **Forecast at stint lap j:** B0 + m(c_new, a_j) − mean of m over the B0 laps.
-- **No race-lap term:** the age effects absorb the average common trend. This is a property of B1, not a defect to fix.
+- **No race-lap term:** the compound × age table absorbs the average common trend. This is a property of B1, not a defect to fix, and the table therefore never feeds the strategy layer.
 - No current-race update. An unsupported C-code uses the prior for unsupported compounds.
 
 ### D16 B2 training sample and driver level
@@ -186,6 +187,7 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 - **Headline population:** D11 primary (dry races), including late-race origins (D13); the flagged and unflagged split and the strategy-eligible subset are reported alongside.
 - **One common scored set:** the targets scored by every rung. Every headline number and every D9 input uses it; a rung added later must not shrink it.
 - **MAE and RMSE:** pooled over target laps at stint laps ≤ h, as the N4 floor in D9. Coverage as defined in M3.
+- **Secondary, origin-weighted MAE:** the mean of per-origin MAEs (each over the origin's targets at stint laps ≤ h), by horizon, so that long stints do not dominate. Reported beside the pooled MAE on the same common scored set. It never enters D9 or any verdict.
 - **Post-stop level error:** predicted minus observed mean of the first 3 clean targets (at least 2).
 - **Degradation error:** predicted minus observed OLS slope over at least 5 clean targets spanning at least 5 stint laps.
 - **Censoring diagnostic (H8):** origins that reached h against those that did not, by stint end type, at stint laps ≤ h and in the common window ≤ 5. Descriptive.
@@ -201,7 +203,7 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 ### D19 Δ_NI re-check (makes D9 operational)
 - **Pair and timing:** B2 against B1 on the common scored set, before any D9 verdict.
 - **Check:** SD = race-cluster bootstrap SD of the paired MAE difference at h = 5 and h = 15. Δ_NI = 0.01 s is adequately powered if 2.49 × the larger SD ≤ 0.01 s (80 % power to pass at zero true deterioration, one-sided 5 %).
-- **If not:** Δ_NI stays 0.01 s, a practical margin, and every non-inferiority result is labelled *underpowered*. Consequence: the non-inferiority condition then rejects groups more often than intended, which biases M6 toward fewer features. This is reported, never compensated by widening the margin.
+- **If not:** Δ_NI stays 0.01 s, a practical margin, and every non-inferiority result is labelled *underpowered*. Consequence: the non-inferiority condition then rejects groups more often than intended, which biases M6 toward fewer features. This is reported, never compensated by widening the margin. A non-inferiority failure counts as a fail under D9 even when the test is labelled underpowered.
 
 ### D20 If B2 does not beat B1 (rule for M6)
 The result is reported as it is. B2 remains the structural model for the feasibility gate, the strategy layer and the GBM base, as the contract requires. A failure is diagnosed, never patched.
