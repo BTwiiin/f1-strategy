@@ -112,3 +112,45 @@ def test_validate_rejects_invalid_common_trend(evaluation, model, key, value, me
     bad["common_trend"][key] = value
     with pytest.raises(ValueError, match=message):
         config.validate(evaluation, bad)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value", "message"),
+    [
+        ("ablation", "noninferiority_margin_s", 0.0, "noninferiority_margin_s"),
+        ("ablation", "noninferiority_check_z", -1.0, "noninferiority_check_z"),
+        ("ablation", "noninferiority_horizons", [5, 20], "noninferiority_horizons"),
+        ("metrics", "post_stop_min_laps", 4, "post_stop_min_laps"),
+        ("metrics", "slope_min_laps", 1, "slope_min_laps"),
+        ("metrics", "censoring_common_window", 16, "censoring_common_window"),
+        ("metrics", "bootstrap_samples", 0, "bootstrap_samples"),
+    ],
+)
+def test_validate_rejects_invalid_m5_evaluation(evaluation, model, section, key, value, message):
+    bad = copy.deepcopy(evaluation)
+    bad[section][key] = value
+    with pytest.raises(ValueError, match=message):
+        config.validate(bad, model)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value", "message"),
+    [
+        ("b2", "min_mu_laps", 0, "min_mu_laps"),
+        ("pit_loss", "min_reference_laps", 4, "min_reference_laps"),
+        ("pit_loss", "min_stops_for_error", 0, "min_stops_for_error"),
+        ("race_update", "min_drivers", 0, "min_drivers"),
+        ("race_update", "min_tau2_races", 1, "min_tau2_races"),
+        ("race_update", "bootstrap_samples", 1, "bootstrap_samples"),
+        ("e1", "seeds", 1, "seeds"),
+        ("e1", "parameter_tolerance_sd", 0.0, "parameter_tolerance_sd"),
+        ("e1", "max_mae_ratio", 0.9, "max_mae_ratio"),
+        ("e1", "noise_df", 2.0, "noise_df"),
+        ("e1", "noise_ar1", 1.0, "noise_ar1"),
+    ],
+)
+def test_validate_rejects_invalid_m5_model(evaluation, model, section, key, value, message):
+    bad = copy.deepcopy(model)
+    bad[section][key] = value
+    with pytest.raises(ValueError, match=message):
+        config.validate(evaluation, bad)

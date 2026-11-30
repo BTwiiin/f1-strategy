@@ -33,13 +33,35 @@ b2_circuit_weight = 0.0        # provisional: complete pooling in B2 (D3)
 b2_season_weight = 0.0         # provisional: complete pooling in B2 (D3)
 min_pooled_edition_pairs = 10  # provisional: F2 circuit/season effects only above this
 
-# Parameters fixed in docs/modelling_plan.md (M4). All provisional.
+# Parameters fixed in docs/modelling_plan.md (M4, M5). All provisional.
 [tyre]
 reference_age = 6              # D1
 
 [b2]
 first_training_race_lap = 6    # D2: race laps 1-5 are excluded from training
 huber_k = 1.345                # D4: in units of the MAD-based residual SD
+min_mu_laps = 3                # D16: below this, the driver level uses all clean laps (mu_fallback)
+
+[race_update]
+# D18: current-race update of B2 (B2 + race).
+min_drivers = 3
+min_tau2_races = 10            # per-race estimates needed for the between-race variance
+bootstrap_samples = 100        # driver-block bootstrap of the current-race fit
+bootstrap_seed = 0
+
+[pit_loss]
+# D14: green-flag pit loss.
+reference_laps = 3             # clean laps on each side of the stop, same stint
+min_reference_laps = 2
+min_stops_for_error = 5        # races with fewer usable stops are not scored
+
+[e1]
+# E1 acceptance of B2 on the generator (modelling_plan.md).
+seeds = 20
+parameter_tolerance_sd = 3.0   # per parameter, in seed-replication SDs; seed-mean bias <= this / sqrt(seeds)
+max_mae_ratio = 1.10           # walk-forward MAE / MAE with the true parameters
+noise_df = 4.0
+noise_ar1 = 0.43
 
 [gam]
 spline_degree = 3              # D7: cubic P-splines, second-order difference penalty

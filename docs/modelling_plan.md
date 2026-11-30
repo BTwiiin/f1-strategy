@@ -1,6 +1,6 @@
-# Modelling plan (M4)
+# Modelling plan
 
-This document fixes the definitions deferred to M4 ([`evaluation.md`](evaluation.md#open-definitions)) and resolves or accepts each M3 limitation ([`data_quality.md`](data_quality.md#limitations-carried-into-m4)). It is committed before any model-comparison result. Values are in `config/model.toml` and `config/evaluation.toml`; every value set here is provisional until the M7 freeze.
+This document fixes the definitions deferred to M4 ([`evaluation.md`](evaluation.md#open-definitions)) and resolves or accepts each M3 limitation ([`data_quality.md`](data_quality.md#limitations-carried-into-m4)). It is committed before any model-comparison result. [M5 decisions](#m5-decisions) (D14–D20) are pre-registered before M5 computes any real forecast error, pit loss or `g`. Values are in `config/model.toml` and `config/evaluation.toml`; every value set here is provisional until the M7 freeze.
 
 Evidence comes from the exploratory notebooks `notebooks/N1`–`N7`. Their key numbers are in `notebooks/results/N*.json`, cited below as `N3:D3.g` (file : key). The notebooks read development data only through `Access("dev")`. They are retrospective and in-sample: none of them computes a forecast or compares models.
 
@@ -154,6 +154,67 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
   - Endogenous selection is not ruled out, so the M5 censoring diagnostic compares origins that reached `h` with those that did not, by stint end type.
 - **Post-stop level:** the residual drops by 0.11 s across stops in 2024 (90 % interval −0.16 to −0.06; 2023: −0.00, −0.10 to +0.13) (`N2:post_stop_residual_jump`). This is a level change that B2's shared intercept misses; it is tracked by the post-stop metric and is a target for F1 and the GAM age term.
 
+## M5 decisions
+
+Pre-registered before any real forecast error, pit-loss number or `g` value is computed. They fill definitions left open by the contract or make D9 and D12 operational; none of D1–D13 changes. All are structural. Values are in config.
+
+**Lock rule.** Once the first real 2024 forecast errors are computed, every setting that a D9 verdict depends on is frozen: D9 itself, D17, D18 and D19. They may not change after B0, B1 or B2 numbers have been seen.
+
+**Scope.** M5 reports metrics with coverage and the censoring diagnostic, and runs the Δ_NI re-check. All keep-or-drop verdicts (B1 against B0, B2 against B1, the D12 increment, feature groups) are taken in M6 under D9. M5 fits no feature-group model; the origin table carries the F1 inputs (new or used set, initial tyre age) as columns only.
+
+### D14 Green-flag pit loss
+- **Usable stop:** a tyre change in a dry past race, outside any neutralised window or red flag, with both pit laps timed and neither under unknown or double-yellow status. Stops without an availability time are never usable.
+- **Loss of one stop:** (in-lap − mean of the clean laps 1–3 laps before it) + (out-lap − mean of the clean laps 1–3 laps after it). Each side needs at least 2 clean reference laps, taken from the same stint as the pit lap they stand in for. This is the incremental time over a normal in-lap and out-lap on the same tyres ([`scope.md`](scope.md#pace-model)).
+- **Estimate for a race:** the median over usable stops at the same circuit in earlier races; with no earlier edition, the median over all earlier usable stops, labelled *global*. The target race's own stops are never used.
+- **Pit-loss error** ([`evaluation.md`](evaluation.md#metrics-and-baselines)): estimate minus the median of the race's own usable stops, for races with at least 5 usable stops; other races are reported as not scored.
+- **Rationale:** no model and no `g` enter, so the estimate is the same at every point of the common-trend grid. The trend cancels to first order; the remaining bias, of order 2 × (old minus new tyre slope), is about ±0.1 s. The median guards against stops with penalties or slow service, which are not filtered.
+
+### D15 Baseline B1
+- B0 is the mean of the driver's last 3 clean laps known at t0 ([`forecasting.md`](forecasting.md#model-ladder)).
+- **Lookup:** `m(c, a)` = the C-code × tyre-age cell coefficients of a two-way fixed-effects least-squares fit with driver-race effects, on the B2 training sample (D16). Global, never by circuit (consistent with D3). A cell with fewer than `min_stints_per_age` stints takes the value of the nearest estimated age on that compound.
+- **Forecast at stint lap j:** B0 + m(c_new, a_j) − mean of m over the B0 laps.
+- **No race-lap term:** the age effects absorb the average common trend. This is a property of B1, not a defect to fix.
+- No current-race update. An unsupported C-code uses the prior for unsupported compounds.
+
+### D16 B2 training sample and driver level
+- **Training:** clean laps of earlier dry races (dryness from `race_eligibility`, available before the target race starts) at race lap ≥ 6 (D2); the current race never enters (D11). Complete pooling (D3). Refitted once per race at its start; every origin of the race uses that fit.
+- **Driver level μ̂:** Huber location of the partial residuals (lap time minus the fitted compound, age and trend terms) over the driver's clean laps known at t0 at race lap ≥ 6.
+- **Fallback:** with fewer than 3 such laps, all clean laps known at t0 are used and the origin is flagged `mu_fallback`. Race laps 2–5 are slow (D2), so these forecasts are expected to be slow; they are reported separately.
+- **Forecast at stint lap j:** μ̂ + δ_c + d_c (a_j − 6) − g · l_j, with a_j = initial age + j and l_j = start lap + j − 1.
+
+### D17 Metrics and populations
+- **Headline population:** D11 primary (dry races), including late-race origins (D13); the flagged and unflagged split and the strategy-eligible subset are reported alongside.
+- **One common scored set:** the targets scored by every rung. Every headline number and every D9 input uses it; a rung added later must not shrink it.
+- **MAE and RMSE:** pooled over target laps at stint laps ≤ h, as the N4 floor in D9. Coverage as defined in M3.
+- **Post-stop level error:** predicted minus observed mean of the first 3 clean targets (at least 2).
+- **Degradation error:** predicted minus observed OLS slope over at least 5 clean targets spanning at least 5 stint laps.
+- **Censoring diagnostic (H8):** origins that reached h against those that did not, by stint end type, at stint laps ≤ h and in the common window ≤ 5. Descriptive.
+- **Uncertainty:** race-cluster bootstrap with a fixed seed; with about 20 races the intervals are approximate and reported as such.
+- `mu_fallback` origins are reported separately (D16).
+
+### D18 Current-race update (B2 + race; makes D12 operational)
+- The current race is fitted with the B2 form on all drivers' clean laps known at t0 at race lap ≥ 6.
+- A parameter is updated only if its current-race design is full rank, at least 3 drivers contribute, and the between-race variance τ² comes from at least 10 per-race estimates in the training window. If τ² is zero, there is no update.
+- The current-race covariance comes from a driver-block bootstrap; the historical covariance is diag(τ²). The two are combined by multivariate precision weighting, then μ̂ is re-estimated.
+- Built in M5 together with the D12 leakage test; its D9 verdict is taken in M6.
+
+### D19 Δ_NI re-check (makes D9 operational)
+- **Pair and timing:** B2 against B1 on the common scored set, before any D9 verdict.
+- **Check:** SD = race-cluster bootstrap SD of the paired MAE difference at h = 5 and h = 15. Δ_NI = 0.01 s is adequately powered if 2.49 × the larger SD ≤ 0.01 s (80 % power to pass at zero true deterioration, one-sided 5 %).
+- **If not:** Δ_NI stays 0.01 s, a practical margin, and every non-inferiority result is labelled *underpowered*. Consequence: the non-inferiority condition then rejects groups more often than intended, which biases M6 toward fewer features. This is reported, never compensated by widening the margin.
+
+### D20 If B2 does not beat B1 (rule for M6)
+The result is reported as it is. B2 remains the structural model for the feasibility gate, the strategy layer and the GBM base, as the contract requires. A failure is diagnosed, never patched.
+
+### E1 recovery of B2 (acceptance on synthetic data)
+B2 is fitted on real data only after these pass, on the generator (`synthetic/generator.py`):
+- over 20 seeds of the correct variant, every parameter is within 3 seed-replication SDs of the truth, and the bias of the seed mean is at most 3 SD/√20;
+- the walk-forward MAE is at most 1.10 × the MAE of forecasts with the true parameters;
+- both hold with Student-t noise (4 degrees of freedom) and with AR(1) noise (ρ = 0.43, N4);
+- the bias under the tyre-management variant is recorded, not asserted.
+
+The prior for unsupported compounds never fires in 2024 (every fitted C-code has history); it is tested on synthetic data only and recorded as unvalidated in development.
+
 ## M3 limitations
 
 | Limitation | Resolution |
@@ -175,4 +236,4 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 
 ## Not decided here
 
-The E2 target and abstention handling, the E3 pace adjustment and placebo, the green-flag pit-loss estimator and the Pirelli collection procedure stay open ([`evaluation.md`](evaluation.md#open-definitions)).
+The E2 target and abstention handling, the E3 pace adjustment and placebo and the Pirelli collection procedure stay open ([`evaluation.md`](evaluation.md#open-definitions)).

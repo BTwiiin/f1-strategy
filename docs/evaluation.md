@@ -284,5 +284,5 @@ Each is committed before the first result that uses it:
   - the shrinkage estimator.
 - **E2 target and abstention handling** in E2–E4.
 - **E3 pace adjustment and placebo construction.**
-- **Green-flag pit-loss estimator.**
+- **Green-flag pit-loss estimator:** fixed in [`modelling_plan.md`](modelling_plan.md#d14-green-flag-pit-loss) (D14).
 - **Pirelli collection procedure.**

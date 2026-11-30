@@ -67,3 +67,65 @@ def validate(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     ):
         if not (isinstance(gate[key], int) and gate[key] >= 1):
             raise ValueError(f"feasibility_gate.{key} must be a positive integer")
+    _validate_m5(evaluation, model)
+
+
+def _check(ok: bool, name: str, rule: str) -> None:
+    if not ok:
+        raise ValueError(f"{name} {rule}")
+
+
+def _positive_int(section: dict[str, Any], name: str, key: str, minimum: int = 1) -> None:
+    value = section[key]
+    _check(
+        isinstance(value, int) and value >= minimum,
+        f"{name}.{key}",
+        f"must be an integer >= {minimum}",
+    )
+
+
+def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
+    """Pre-registered M5 settings (docs/modelling_plan.md, D14-D20 and E1)."""
+    ab, met = evaluation["ablation"], evaluation["metrics"]
+    _check(
+        ab["noninferiority_margin_s"] > 0, "ablation.noninferiority_margin_s", "must be positive"
+    )
+    _check(ab["noninferiority_check_z"] > 0, "ablation.noninferiority_check_z", "must be positive")
+    _check(
+        set(ab["noninferiority_horizons"]) <= set(evaluation["forecast"]["horizons"]),
+        "ablation.noninferiority_horizons",
+        "must be scored horizons",
+    )
+    _positive_int(met, "metrics", "post_stop_laps")
+    _check(
+        1 <= met["post_stop_min_laps"] <= met["post_stop_laps"],
+        "metrics.post_stop_min_laps",
+        "must be between 1 and post_stop_laps",
+    )
+    _positive_int(met, "metrics", "slope_min_laps", minimum=2)
+    _check(
+        1 <= met["censoring_common_window"] <= evaluation["forecast"]["max_stint_lap"],
+        "metrics.censoring_common_window",
+        "must be within the forecast window",
+    )
+    _positive_int(met, "metrics", "bootstrap_samples")
+
+    _positive_int(model["b2"], "b2", "min_mu_laps")
+    pit = model["pit_loss"]
+    _positive_int(pit, "pit_loss", "reference_laps")
+    _check(
+        1 <= pit["min_reference_laps"] <= pit["reference_laps"],
+        "pit_loss.min_reference_laps",
+        "must be between 1 and reference_laps",
+    )
+    _positive_int(pit, "pit_loss", "min_stops_for_error")
+    ru = model["race_update"]
+    _positive_int(ru, "race_update", "min_drivers")
+    _positive_int(ru, "race_update", "min_tau2_races", minimum=2)
+    _positive_int(ru, "race_update", "bootstrap_samples", minimum=2)
+    e1 = model["e1"]
+    _positive_int(e1, "e1", "seeds", minimum=2)
+    _check(e1["parameter_tolerance_sd"] > 0, "e1.parameter_tolerance_sd", "must be positive")
+    _check(e1["max_mae_ratio"] >= 1, "e1.max_mae_ratio", "must be at least 1")
+    _check(e1["noise_df"] > 2, "e1.noise_df", "must exceed 2 (finite variance)")
+    _check(-1 < e1["noise_ar1"] < 1, "e1.noise_ar1", "must be in (-1, 1)")
