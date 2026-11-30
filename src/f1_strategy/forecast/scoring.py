@@ -76,3 +76,19 @@ def coverage(
         out[f"target_at_{h}"] = np.array([h in laps.get(k, ()) for k in keys])
         out[f"coverage_{h}"] = np.array([min(laps.get(k, {h + 1})) <= h for k in keys])
     return out
+
+
+def align(
+    grid: dict[str, np.ndarray], target: dict[str, np.ndarray]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Index pairs (grid row, target row) of the target laps that have a forecast-grid row
+    (same origin and stint lap). Scoring only: the forecast side never sees targets."""
+    cols = (*KEY, "stint_lap")
+    pos = {k: i for i, k in enumerate(zip(*(grid[c] for c in cols), strict=True))}
+    pairs = [
+        (pos[k], j) for j, k in enumerate(zip(*(target[c] for c in cols), strict=True)) if k in pos
+    ]
+    if not pairs:
+        return np.array([], dtype=int), np.array([], dtype=int)
+    g, t = zip(*pairs, strict=True)
+    return np.array(g), np.array(t)

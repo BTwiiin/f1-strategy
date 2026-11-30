@@ -1,4 +1,4 @@
-"""Metrics (M5, S3; D17, D19): constructed cases with known answers."""
+"""Forecast metrics (M5; D17, D19): constructed cases with known answers."""
 
 import numpy as np
 import pytest

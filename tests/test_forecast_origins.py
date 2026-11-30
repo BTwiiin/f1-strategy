@@ -1,4 +1,6 @@
-"""T1 origin table (M5, S1) on the synthetic race: leakage tests L1, L3 and L4."""
+"""T1 origin table (M5) on the synthetic race: leakage tests L1 (origin table unchanged
+when built from data truncated at t0), L3 (only the fitted set is read at t0) and L4 (lap
+availability and deletion timing respected)."""
 
 import copy
 from datetime import timedelta
@@ -64,6 +66,7 @@ def test_origin_features_on_the_synthetic_race(race):
     )
     assert f["n_clean_before"] == 6 and f["eligible"] and f["b0_n"] == 3
     assert f["n_mu_laps"] == 2 and f["mu_fallback"]  # laps >= 6 known at t0: 6 and 7
+    # L8 (late-race flag from the scheduled distance): 20 scheduled laps, 21 recorded.
     assert (f["race_laps"], f["laps_remaining_at_start"], f["late_origin"]) == (20, 12, True)
 
 

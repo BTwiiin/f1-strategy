@@ -29,3 +29,6 @@ reports/
 
 # Interrupted builds
 data/*.tmp
+
+# Internal build notes (not part of the public specification)
+notes/

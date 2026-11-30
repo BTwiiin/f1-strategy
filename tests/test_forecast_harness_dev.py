@@ -1,0 +1,111 @@
+"""Walk-forward harness and B0 (M5) on the development database: execution, determinism,
+L2 (forecasts unchanged when future records change) and L7 (history holds only earlier
+races).
+
+Execution and leakage only. These tests never read targets or outcomes and compute no
+error, MAE or coverage on real data (that happens only in the first real 2024 evaluation
+run)."""
+
+import numpy as np
+import pytest
+from scramble import scrambled_copy
+from test_dev_data import DB, DB_DIR, DEV, _has_m3
+
+from f1_strategy.data.access import Access
+from f1_strategy.forecast import harness, origins, scoring
+from f1_strategy.forecast.baselines import B0
+from f1_strategy.forecast.information import AsOf
+
+pytestmark = [
+    pytest.mark.data,
+    pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built"),
+]
+# L2 cuts: an origin's t0 in Austria 2023 (deletions), Melbourne 2023 (superseded empty
+# stint on the same out-lap) and Qatar 2024 (late in the season).
+L2_CUTS = [(9118, 44, 3), (7787, 20, 3), (9655, 81, 2)]
+
+
+def _frame():
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        return scoring.origin_frame(acc)
+    finally:
+        acc.close()
+
+
+def _run(db_dir, frame):
+    cfg = origins.OriginConfig.from_config()
+    acc = Access("dev", db_dir, dev_seasons=DEV)
+    try:
+        info = AsOf(acc)
+        table = origins.origin_table(info, frame, cfg)
+        return harness.run(
+            table,
+            harness.real_history_at(info, cfg.first_training_race_lap),
+            [B0()],
+            cfg.max_stint_lap,
+        )
+    finally:
+        acc.close()
+
+
+@pytest.fixture(scope="module")
+def full():
+    frame = _frame()
+    return frame, *_run(DB_DIR, frame)
+
+
+def test_forecasts_exist_exactly_for_eligible_origins(full):
+    _, grid, out = full
+    elig = grid["eligible"].astype(bool)
+    assert np.isfinite(out["B0"][elig]).all() and np.isnan(out["B0"][~elig]).all()
+    keys = zip(grid["session_key"], grid["driver_number"], grid["stint_number"], strict=True)
+    eligible_origins = {k for k, e in zip(keys, elig, strict=True) if e}
+    assert elig.sum() == 15 * len(eligible_origins)
+
+
+def test_harness_is_deterministic(full):
+    frame, grid, out = full
+    grid2, out2 = _run(DB_DIR, frame)
+    assert all(np.array_equal(grid[c], grid2[c]) for c in grid)
+    assert np.array_equal(out["B0"], out2["B0"], equal_nan=True)
+
+
+@pytest.mark.parametrize("cut", L2_CUTS)
+def test_l2_forecasts_ignore_records_known_after_t0(full, tmp_path, cut):
+    """Every derived record known from an origin's t0 on is rewritten in a copy of the
+    database: forecasts of all origins with t0 <= cut (this race and all earlier races) stay
+    bit-identical; some later forecast changes, so the scramble is effective."""
+    frame, grid, out = full
+    keys = zip(frame["session_key"], frame["driver_number"], frame["stint_number"], strict=True)
+    t = dict(zip(keys, frame["t0"], strict=True))[cut]
+    scrambled = scrambled_copy(DB, tmp_path / "scrambled", t).parent
+    _, other = _run(scrambled, frame)
+    before = np.array([t0 <= t for t0 in grid["t0"]])
+    assert np.array_equal(out["B0"][before], other["B0"][before], equal_nan=True)
+    assert not np.array_equal(out["B0"][~before], other["B0"][~before], equal_nan=True)
+
+
+def test_l7_history_holds_only_earlier_dry_races():
+    """History at a race start: laps of earlier dry races only, every row known before the
+    start, race laps >= 6, and every earlier dry race with such laps included."""
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        info = AsOf(acc)
+        races = acc.con.sql(
+            "SELECT s.session_key, s.date_start, e.dry FROM stg_sessions s "
+            "JOIN race_eligibility e USING (session_key) ORDER BY s.date_start"
+        ).fetchall()
+        with_laps = {r[0] for r in acc.con.sql(
+            "SELECT DISTINCT session_key FROM laps_clean WHERE session_name = 'Race' "
+            "AND base_reason IS NULL AND lap_number >= 6").fetchall()}  # fmt: skip
+        first = harness.history(info, races[0][1], 6)
+        assert first.laps["session_key"].size == 0
+        for sk, start, _ in [races[1], races[len(races) // 2], races[-1]]:
+            h = harness.history(info, start, 6).laps
+            earlier_dry = {k for k, s, dry in races if s < start and dry} & with_laps
+            assert set(h["session_key"].tolist()) == earlier_dry and sk not in earlier_dry
+            assert all(a < start for a in h["available_at"])
+            assert min(h["lap_number"]) >= 6
+    finally:
+        acc.close()

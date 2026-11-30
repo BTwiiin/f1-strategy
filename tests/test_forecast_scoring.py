@@ -1,4 +1,5 @@
-"""Scoring side (M5, S2): targets, stint outcomes, coverage, and the L11 isolation check."""
+"""Scoring side (M5: targets and stint outcomes; D17): targets, stint outcomes, coverage,
+and L11 (forecast code cannot read scoring data)."""
 
 import ast
 import copy

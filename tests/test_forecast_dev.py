@@ -1,6 +1,7 @@
-"""T1 origin table (M5, S1) on the development database: reproduction of the M3 origin
-counts, prefix invariance on real races (L1) and target-lap indexing (L5). Skipped when the
-database is absent."""
+"""T1 origin table (M5) on the development database: reproduction of the M3 origin counts,
+L1 (origin table unchanged when built from data truncated at t0) on real races and L5
+(target lap and tyre age depend only on the stint start). Skipped when the database is
+absent."""
 
 from datetime import timedelta
 
