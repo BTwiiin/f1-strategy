@@ -125,6 +125,20 @@ class Access:
             f"SELECT * FROM {relation(table)} WHERE available_at < $t", params={"t": t}
         )
 
+    def fitted_set(
+        self, session_key: int, driver_number: int, stint_number: int, t0: datetime
+    ) -> dict | None:
+        """Compound, C-code, initial tyre age and start lap of a T1 origin's fitted stint,
+        whose record becomes available at the out-lap start ``t0``. The strict ``as_of(t0)``
+        rule hides it; docs/forecasting.md adds these fields to the information set at
+        ``t0``. ``None`` when the stint is not known by ``t0``."""
+        if t0.tzinfo is None:
+            raise ValueError("t0 must be timezone-aware")
+        params = {"s": session_key, "d": driver_number, "k": stint_number, "t": t0}
+        rel = self.con.sql(sql.load("fitted_set"), params=params)
+        rows = rel.fetchall()
+        return dict(zip(rel.columns, rows[0], strict=True)) if rows else None
+
     def race_start(self, session_key: int) -> datetime:
         """Pre-race checkpoint of a race session."""
         row = self.con.sql(

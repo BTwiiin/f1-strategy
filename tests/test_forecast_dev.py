@@ -1,0 +1,224 @@
+"""T1 origin table (M5, S1) on the development database: reproduction of the M3 origin
+counts, prefix invariance on real races (L1) and target-lap indexing (L5). Skipped when the
+database is absent."""
+
+from datetime import timedelta
+
+import pytest
+from prefix import truncated_build
+from test_dev_data import DB, DB_DIR, DEV, _has_m3
+
+from f1_strategy.data import quality, sql
+from f1_strategy.data.access import Access
+from f1_strategy.forecast import origins, scoring
+from f1_strategy.forecast.information import AsOf
+
+pytestmark = [
+    pytest.mark.data,
+    pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built"),
+]
+EPS = timedelta(microseconds=1)
+
+
+@pytest.fixture(scope="module")
+def table():
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        frame = scoring.origin_frame(acc)
+        yield frame, origins.origin_table(AsOf(acc), frame)
+    finally:
+        acc.close()
+
+
+def _dry_sessions():
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        return {
+            r[0]
+            for r in acc.con.sql("SELECT session_key FROM race_eligibility WHERE dry").fetchall()
+        }
+    finally:
+        acc.close()
+
+
+def test_eligible_origins_reproduce_m3(table):
+    """The as-of eligibility equals M3's coverage report (reports/laps_dev.md) origin by origin."""
+    _, t = table
+    dry = _dry_sessions()
+    ours = {
+        (sk, d, k)
+        for sk, d, k, e in zip(
+            t["session_key"], t["driver_number"], t["stint_number"], t["eligible"], strict=True
+        )
+        if e and sk in dry
+    }
+    con = quality._connect(DB)
+    try:
+        sql.run(con, "report_setup")
+        m3 = set(
+            con.sql(
+                "SELECT session_key, driver_number, stint_number FROM origins WHERE eligible"
+            ).fetchall()
+        )
+        by_season = dict(
+            con.sql("SELECT season, count(*) FROM origins WHERE eligible GROUP BY 1").fetchall()
+        )
+    finally:
+        con.close()
+    assert ours == m3
+    assert by_season == {2023: 653, 2024: 654}
+
+
+# L1 races and the hard cases each one exercises (origins as session, driver, stint):
+# - Australia 2023 (7787): shifted boundaries after red flags, empty stints sharing t0 with
+#   the next stint, a lap deletion before t0.
+# - Monaco 2023 (9094): shifted boundary, an empty stint, wet transition, a deletion.
+# - Austria 2023 (9118): track-limit deletions changing the clean-lap count and B0 window
+#   (no deletion in 2023-2024 flips eligibility itself; these change its input).
+# - Japan 2024 (9496): red flag on lap 1, so few laps known at early origins; a deletion.
+# - Qatar 2024 (9655): VSC upgraded to SC, several stops in one neutralisation; a deletion.
+L1_ORIGINS = {
+    7787: [(1, 2), (20, 2), (20, 3), (1, 3)],
+    9094: [(14, 2), (23, 2)],
+    9118: [(44, 3), (22, 4)],
+    9496: [(11, 3)],
+    9655: [(81, 2)],
+}
+
+
+def test_l1_prefix_invariance_on_real_races(table, tmp_path):
+    """The targeted origins above plus the first and last origin of each race: features from
+    the data as known just after t0 equal those from the full database."""
+    frame, _ = table
+    cfg = origins.OriginConfig.from_config()
+    t0_of = {
+        (sk, d, k): t0
+        for sk, d, k, t0 in zip(frame["session_key"], frame["driver_number"],
+                                frame["stint_number"], frame["t0"], strict=True)
+    }  # fmt: skip
+    for sk, targeted in L1_ORIGINS.items():
+        in_race = sorted((t0, d, k) for (s, d, k), t0 in t0_of.items() if s == sk)
+        cases = {(d, k) for d, k in targeted} | {in_race[0][1:], in_race[-1][1:]}
+        for d, k in sorted(cases):
+            t0 = t0_of[(sk, d, k)]
+            trunc = truncated_build(
+                DB, tmp_path / f"{sk}_{d}_{k}", t0 + EPS, [sk], allowed_seasons=DEV
+            )
+            full, short = (
+                Access("dev", DB_DIR, dev_seasons=DEV),
+                Access("dev", trunc.parent, dev_seasons=DEV),
+            )
+            try:
+                got = origins.origin_features(AsOf(short), sk, d, k, t0, cfg)
+                assert got == origins.origin_features(AsOf(full), sk, d, k, t0, cfg), (sk, d, k)
+            finally:
+                full.close()
+                short.close()
+
+
+def test_l1_cases_exercise_shifted_empty_and_deleted_laps(table):
+    """Guard the case list: it must contain a shifted boundary, an empty stint and an origin
+    whose clean-lap count is reduced by a deletion before t0."""
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        keys = [(sk, d, k) for sk, cases in L1_ORIGINS.items() for d, k in cases]
+        rows = acc.con.sql(
+            "SELECT session_key, driver_number, stint_number, boundary_source, lap_end < lap_start "
+            "FROM stints_clean WHERE session_name = 'Race'"
+        ).fetchall()
+        info = {(sk, d, k): (src, empty) for sk, d, k, src, empty in rows}
+        assert any(info[c][0] == "shifted" and not info[c][1] for c in keys)
+        assert any(info[c][1] for c in keys)
+        frame, t = table
+        n_asof = {
+            (sk, d, k): n
+            for sk, d, k, n in zip(t["session_key"], t["driver_number"], t["stint_number"],
+                                   t["n_clean_before"], strict=True)
+        }  # fmt: skip
+        t0_of = dict(
+            zip(
+                zip(
+                    frame["session_key"], frame["driver_number"], frame["stint_number"], strict=True
+                ),
+                frame["t0"],
+                strict=True,
+            )
+        )
+        reduced = 0
+        for c in keys:
+            raw = acc.con.sql(
+                "SELECT count(*) FROM laps_clean WHERE session_key = $s AND driver_number = $d "
+                "AND base_reason IS NULL AND available_at < $t",
+                params={"s": c[0], "d": c[1], "t": t0_of[c]},
+            ).fetchall()[0][0]
+            reduced += raw > n_asof[c]
+        assert reduced >= 5
+    finally:
+        acc.close()
+
+
+def test_l3_fitted_set_on_every_real_origin(table):
+    """(a) Stint k + 1 is unknown at the t0 of stint k, except where an empty shifted stint and
+    the next stint start on the same out-lap (both records are known at that t0). (b) No
+    fitted stint is known before its t0."""
+    frame, _ = table
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        shared = []
+        for sk, d, k, t0 in zip(
+            frame["session_key"],
+            frame["driver_number"],
+            frame["stint_number"],
+            frame["t0"],
+            strict=True,
+        ):
+            sk, d, k = int(sk), int(d), int(k)
+            assert acc.fitted_set(sk, d, k, t0 - EPS) is None, (sk, d, k)
+            assert acc.fitted_set(sk, d, k, t0)["stint_number"] == k
+            if acc.fitted_set(sk, d, k + 1, t0) is not None:
+                shared.append((sk, d, k))
+    finally:
+        acc.close()
+    assert sorted(shared) == [(7787, 20, 2), (7787, 22, 3), (7787, 24, 3), (7787, 55, 2),
+                              (7787, 63, 2), (7787, 81, 3), (9094, 14, 2)]  # fmt: skip
+
+
+def test_l5_target_laps_match_the_recorded_stint_laps(table):
+    """Race lap and tyre age of every target follow from the start lap and initial age."""
+    _, t = table
+    cfg = origins.OriginConfig.from_config()
+    con = quality._connect(DB)
+    try:
+        rows = con.sql(
+            "SELECT session_key, driver_number, stint_number, stint_lap, lap_number, tyre_age "
+            "FROM laps_final WHERE session_name = 'Race' AND stint_lap <= $m",
+            params={"m": cfg.max_stint_lap},
+        ).fetchall()
+    finally:
+        con.close()
+    index = {
+        (sk, d, k): (ls, a)
+        for sk, d, k, ls, a in zip(t["session_key"], t["driver_number"], t["stint_number"],
+                                   t["lap_start"], t["tyre_age_at_start"], strict=True)
+    }  # fmt: skip
+    checked = 0
+    for sk, d, k, j, lap, age in rows:
+        if (sk, d, k) in index:
+            ls, a0 = index[(sk, d, k)]
+            exp_lap, exp_age = origins.target_laps(ls, a0, cfg.max_stint_lap)
+            assert (lap, age) == (exp_lap[j - 1], exp_age[j - 1]), (sk, d, k, j)
+            checked += 1
+    assert checked > 10_000
+
+
+def test_race_index_skips_the_cancelled_race():
+    """2023 scheduled 23 races and cancelled one: its races are numbered 1..22, 2024 1..24."""
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        rows = origins._Schedule(AsOf(acc)).row.values()
+    finally:
+        acc.close()
+    for season, n in ((2023, 22), (2024, 24)):
+        assert sorted(r["race_index"] for r in rows if r["season"] == season) == list(
+            range(1, n + 1)
+        )
