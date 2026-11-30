@@ -138,3 +138,67 @@ def test_impossible_or_invalid_config_raises(changes):
 def test_rules_mismatch_raises():
     with pytest.raises(ValueError, match="race distance"):
         generate_laps(SMALL, replace(rules(SMALL), race_laps=41))
+
+
+def test_default_output_unchanged_by_noise_and_trend_extensions():
+    # Fingerprints recorded before the M4 generator extension.
+    import hashlib
+
+    for variant, digest in (
+        ("correct", "8eb72ed03e85a252"),
+        ("tyre_management", "feab931f43bf4ef6"),
+    ):
+        data = generate_laps(replace(SyntheticConfig(), variant=variant))
+        assert hashlib.sha256(data.lap_time.tobytes()).hexdigest()[:16] == digest
+
+
+def _noise(cfg):
+    noisy = generate_laps(cfg)
+    clean = generate_laps(replace(cfg, noise_sd=0.0))
+    return (noisy.lap_time - clean.lap_time).reshape(-1, cfg.race_laps)
+
+
+def test_student_t_noise_keeps_sd_and_adds_tails():
+    cfg = SyntheticConfig(n_races=40, noise_sd=0.2, noise_df=3.0)
+    e = _noise(cfg).ravel()
+    assert e.std() == pytest.approx(0.2, rel=0.15)
+    kurt = np.mean((e - e.mean()) ** 4) / e.var() ** 2 - 3
+    assert kurt > 2
+
+
+def test_ar1_noise_is_correlated_within_driver_race_only():
+    cfg = SyntheticConfig(n_races=40, noise_sd=0.2, noise_ar1=0.5)
+    e = _noise(cfg)
+    within = np.corrcoef(e[:, :-1].ravel(), e[:, 1:].ravel())[0, 1]
+    assert within == pytest.approx(0.5, abs=0.03)
+    assert e.std() == pytest.approx(0.2, rel=0.05)
+    across = np.corrcoef(e[:-1, -1], e[1:, 0])[0, 1]
+    assert abs(across) < 0.1
+
+
+def test_trend_curvature_adds_quadratic_in_lap():
+    cfg = SyntheticConfig(noise_sd=0.0)
+    flat = generate_laps(cfg)
+    curved = generate_laps(replace(cfg, trend_curvature=1e-4))
+    diff = curved.lap_time - flat.lap_time
+    assert diff == pytest.approx(-1e-4 * (flat.lap - 1) ** 2)
+
+
+def test_early_cap_factor_shortens_first_stints():
+    cfg = SyntheticConfig(n_races=20)
+    base = generate_laps(cfg)
+    short = generate_laps(replace(cfg, early_cap_factor=0.5))
+    first = [p.pit_laps[0] for p in short.plans.values()]
+    caps = dict(zip(cfg.compounds, cfg.censoring_age, strict=True))
+    assert all(
+        p.pit_laps[0] <= max(1, round(caps[p.compounds[0]] * 0.5)) for p in short.plans.values()
+    )
+    assert np.mean(first) < np.mean([p.pit_laps[0] for p in base.plans.values()])
+
+
+@pytest.mark.parametrize(
+    "changes", [{"noise_df": 2.0}, {"noise_ar1": 1.0}, {"early_cap_factor": 0.0}]
+)
+def test_invalid_noise_or_censoring_options_raise(changes):
+    with pytest.raises(ValueError):
+        SyntheticConfig(**changes)

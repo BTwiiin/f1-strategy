@@ -1,0 +1,67 @@
+{
+ "T1_insample_floor_mae_2024": {
+  "10": [
+   0.426467,
+   0.38941,
+   0.474826
+  ],
+  "15": [
+   0.402663,
+   0.369582,
+   0.442624
+  ],
+  "5": [
+   0.47855,
+   0.434265,
+   0.530535
+  ]
+ },
+ "T2_anchor_floor": {
+  "k>=2": {
+   "anchor_error_mae": 0.263952,
+   "anchor_error_sd": 0.390948,
+   "stints": 1062
+  },
+  "stint 1": {
+   "anchor_error_mae": 0.23221,
+   "anchor_error_sd": 0.316644,
+   "stints": 461
+  }
+ },
+ "acf_lags_1_5": {
+  "2023": [
+   0.464855,
+   0.247459,
+   0.145092,
+   0.070583,
+   0.043624
+  ],
+  "2024": [
+   0.402562,
+   0.266801,
+   0.155251,
+   0.122214,
+   0.071115
+  ]
+ },
+ "huber_k_times_robust_sd": 0.520106,
+ "mae_cluster_sd_h10": 0.023914,
+ "tails": {
+  "2023": {
+   "excess_kurtosis": 29.916382,
+   "n": 15323,
+   "robust_sd": 0.386145,
+   "sd": 0.654541,
+   "share_beyond_1.96_robust_sd": 0.125889,
+   "share_of_large_that_are_slow": 0.733022
+  },
+  "2024": {
+   "excess_kurtosis": 8.989604,
+   "n": 17424,
+   "robust_sd": 0.386535,
+   "sd": 0.607589,
+   "share_beyond_1.96_robust_sd": 0.131198,
+   "share_of_large_that_are_slow": 0.761155
+  }
+ }
+}

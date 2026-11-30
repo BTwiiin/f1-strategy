@@ -1,0 +1,143 @@
+{
+ "D3": {
+  "d:C2": {
+   "corr": 0.237806,
+   "pairs": 7,
+   "season_shift": -0.038355,
+   "sigma2_edition": 0.007489,
+   "stable": false,
+   "tau2": 0.001222,
+   "tau2_q05": 0.0,
+   "tau2_q95": 0.00261,
+   "weight_one_edition": 0.140267,
+   "weight_q05_q95": [
+    0.0,
+    0.82454
+   ]
+  },
+  "d:C3": {
+   "corr": 0.66683,
+   "pairs": 13,
+   "season_shift": 0.002589,
+   "sigma2_edition": 0.0011,
+   "stable": true,
+   "tau2": 0.001817,
+   "tau2_q05": 0.000785,
+   "tau2_q95": 0.002435,
+   "weight_one_edition": 0.623023,
+   "weight_q05_q95": [
+    0.443975,
+    0.855037
+   ]
+  },
+  "d:C4": {
+   "corr": 0.964599,
+   "pairs": 8,
+   "season_shift": 0.19832,
+   "sigma2_edition": 0.05116,
+   "stable": false,
+   "tau2": 0.070255,
+   "tau2_q05": 0.0,
+   "tau2_q95": 0.140883,
+   "weight_one_edition": 0.578639,
+   "weight_q05_q95": [
+    0.0,
+    0.620073
+   ]
+  },
+  "g": {
+   "corr": 0.449776,
+   "pairs": 13,
+   "season_shift": 0.005721,
+   "sigma2_edition": 8.9e-05,
+   "stable": true,
+   "tau2": 0.000187,
+   "tau2_q05": 2e-05,
+   "tau2_q95": 0.000323,
+   "weight_one_edition": 0.43833,
+   "weight_q05_q95": [
+    0.078462,
+    0.651843
+   ]
+  }
+ },
+ "H9": {
+  "dry": {
+   "median_laps": 82.0,
+   "origins": 1451,
+   "share_3drivers_30laps": 0.70572,
+   "share_laps_from_first_stints": 0.442236,
+   "share_none": 0.111647
+  },
+  "eligible": {
+   "median_laps": 100.0,
+   "origins": 1229,
+   "share_3drivers_30laps": 0.740439,
+   "share_laps_from_first_stints": 0.446717,
+   "share_none": 0.096827
+  }
+ },
+ "between_race_sd": 0.021893,
+ "dry_races": 41,
+ "g_summary": {
+  "2023": {
+   "iqr": [
+    0.046947,
+    0.073559
+   ],
+   "median": 0.055584,
+   "median_boot_se": 0.002889,
+   "n": 18,
+   "range": [
+    0.035356,
+    0.094135
+   ]
+  },
+  "2024": {
+   "iqr": [
+    0.045097,
+    0.083909
+   ],
+   "median": 0.070901,
+   "median_boot_se": 0.002927,
+   "n": 19,
+   "range": [
+    0.028512,
+    0.121102
+   ]
+  }
+ },
+ "grid": [
+  0.0,
+  0.11
+ ],
+ "inside_grid": 36,
+ "pairs_available_per_2024_window": [
+  0,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  6,
+  7,
+  7,
+  7,
+  7,
+  8,
+  9,
+  10,
+  10,
+  11,
+  12
+ ],
+ "races_fitted": 37,
+ "rms_boot_se": 0.011891
+}

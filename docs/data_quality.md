@@ -42,7 +42,7 @@ The information set in [`forecasting.md`](forecasting.md#t1-next-stint-forecast-
 
 ## Limitations carried into M4
 
-M4 resolves each of these with evidence, or accepts it explicitly in `modelling_plan.md`.
+M4 resolves each of these with evidence, or accepts it explicitly: see [`modelling_plan.md`](modelling_plan.md#m3-limitations).
 
 **Practice and qualifying.** Classification is structural only: there is no outlier rule, and push, cool-down and long-run laps are not distinguished.
 - **Restarts within a session:** prefix invariance does not hold within these sessions across restarts (qualifying segments, practice). A later stint changes how earlier boundaries and stint ends are decided. Every defined checkpoint (race start, in-race t0) comes after these sessions end, when the truncated and full data coincide. A checkpoint inside a practice or qualifying session needs this fixed first.

@@ -1,0 +1,46 @@
+{
+ "H2": {
+  "ci90": [
+   -0.064304,
+   0.000554
+  ],
+  "diff_used_minus_new": -0.035034,
+  "holds": true,
+  "new_laps": 11076,
+  "used_laps": 3073,
+  "used_start_age_median": 3.0
+ },
+ "ata_meetings": [
+  1215,
+  1218
+ ],
+ "long_runs": {
+  "eligible_driver_weekends": 737,
+  "eligible_sprint_weekends": 9,
+  "median_laps": 8.0,
+  "runs": 862,
+  "share_with_long_run": 0.704206,
+  "share_with_long_run_sprint": 0.379888
+ },
+ "practice_vs_race_slope": {
+  "2023": {
+   "pairs": 163,
+   "spearman": 0.201091
+  },
+  "2024": {
+   "pairs": 193,
+   "spearman": 0.174381
+  }
+ },
+ "quali_vs_mu": {
+  "2023": {
+   "pairs": 283,
+   "spearman": 0.567523
+  },
+  "2024": {
+   "pairs": 344,
+   "spearman": 0.795386
+  }
+ },
+ "quali_vs_mu_2023_without_ata": 0.675311
+}

@@ -1,0 +1,319 @@
+{
+ "H6_full_overlap_2023": {
+  "C1": false,
+  "C2": false,
+  "C3": false,
+  "C4": false,
+  "C5": false
+ },
+ "a_max_pooled": {
+  "2023 ref=3": {
+   "C1": 28,
+   "C2": 46,
+   "C3": 50,
+   "C4": 38,
+   "C5": null
+  },
+  "2023 ref=6": {
+   "C1": 28,
+   "C2": 46,
+   "C3": 50,
+   "C4": 38,
+   "C5": null
+  },
+  "2023-2024 ref=3": {
+   "C1": 37,
+   "C2": 46,
+   "C3": 52,
+   "C4": 43,
+   "C5": 15
+  },
+  "2023-2024 ref=6": {
+   "C1": 37,
+   "C2": 46,
+   "C3": 52,
+   "C4": 43,
+   "C5": 15
+  }
+ },
+ "nominated_unsupported": [
+  [
+   9488,
+   "C5"
+  ],
+  [
+   9515,
+   "C5"
+  ]
+ ],
+ "phase_overlap": {
+  "2023": {
+   "C1": {
+    "age_bands": 6,
+    "bands_with_overlap": 4,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     2,
+     1,
+     0
+    ]
+   },
+   "C2": {
+    "age_bands": 9,
+    "bands_with_overlap": 7,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     2,
+     1,
+     1
+    ]
+   },
+   "C3": {
+    "age_bands": 10,
+    "bands_with_overlap": 8,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "C4": {
+    "age_bands": 8,
+    "bands_with_overlap": 6,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0
+    ]
+   },
+   "C5": null
+  },
+  "2023-2024": {
+   "C1": {
+    "age_bands": 7,
+    "bands_with_overlap": 5,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   },
+   "C2": {
+    "age_bands": 9,
+    "bands_with_overlap": 7,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     2,
+     1,
+     1
+    ]
+   },
+   "C3": {
+    "age_bands": 10,
+    "bands_with_overlap": 10,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   "C4": {
+    "age_bands": 9,
+    "bands_with_overlap": 7,
+    "passing_thirds_per_band": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "C5": {
+    "age_bands": 3,
+    "bands_with_overlap": 1,
+    "passing_thirds_per_band": [
+     2,
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "thresholds": {
+  "extrapolation_margin_laps": 3,
+  "min_circuit_races": 1,
+  "min_races_per_age": 3,
+  "min_stints_per_age": 10
+ },
+ "walk_forward_a_max": {
+  "C1": [
+   28,
+   29,
+   29,
+   29,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   30,
+   37,
+   37,
+   37,
+   37,
+   37,
+   37,
+   37,
+   37,
+   37
+  ],
+  "C2": [
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46,
+   46
+  ],
+  "C3": [
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52,
+   52
+  ],
+  "C4": [
+   38,
+   38,
+   38,
+   38,
+   38,
+   38,
+   38,
+   38,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43,
+   43
+  ],
+  "C5": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   7,
+   8,
+   8,
+   8,
+   9,
+   9,
+   9,
+   9,
+   9,
+   9,
+   9,
+   14,
+   14,
+   14,
+   14,
+   14,
+   14
+  ]
+ }
+}

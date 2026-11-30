@@ -1,0 +1,133 @@
+{
+ "H8_censoring": {
+  "pit_green <15 laps": {
+   "median_net_slope": 0.071286,
+   "stints": 133
+  },
+  "pit_green \u226515 laps": {
+   "median_net_slope": 0.021049,
+   "stints": 666
+  },
+  "pit_neutralised <15 laps": {
+   "median_net_slope": 0.039774,
+   "stints": 30
+  },
+  "pit_neutralised \u226515 laps": {
+   "median_net_slope": -0.048655,
+   "stints": 85
+  },
+  "pit_red_flag <15 laps": {
+   "median_net_slope": 0.017393,
+   "stints": 7
+  },
+  "pit_red_flag \u226515 laps": {
+   "median_net_slope": -0.081069,
+   "stints": 19
+  },
+  "race_end <15 laps": {
+   "median_net_slope": 0.033328,
+   "stints": 37
+  },
+  "race_end \u226515 laps": {
+   "median_net_slope": 0.002926,
+   "stints": 564
+  },
+  "retired <15 laps": {
+   "median_net_slope": 0.067912,
+   "stints": 11
+  },
+  "retired \u226515 laps": {
+   "median_net_slope": 0.01391,
+   "stints": 26
+  }
+ },
+ "double_yellow": {
+  "laps": 512,
+  "median_cost_s": 0.070167,
+  "share_slower_than_1_robust_sd": 0.320225,
+  "with_neighbours": 356
+ },
+ "mu_sd_robust": 0.698907,
+ "share_laps_within_1s": 0.262558,
+ "single_yellow": {
+  "laps": 974,
+  "mean_ci": [
+   0.085995,
+   0.047303,
+   0.206935
+  ]
+ },
+ "slope_deviation": {
+  "robust_sd": 0.03726,
+  "stints": 1478,
+  "team_season_compound": {
+   "between_var": 2e-05,
+   "groups": 83,
+   "n": 1473,
+   "share": 0.005831,
+   "within_var": 0.003484
+  }
+ },
+ "track_temp": {
+  "median_within_race_range_degC": 3.7,
+  "missing_on_fitted_laps": 0,
+  "se": 0.00398,
+  "slope_s_per_degC": 0.003993
+ },
+ "traffic": {
+  "ci_hi": [
+   0.379196,
+   0.238161,
+   0.143743,
+   0.096644,
+   0.038103,
+   0.0267,
+   0.036124
+  ],
+  "ci_lo": [
+   0.234069,
+   0.162657,
+   0.092864,
+   0.044952,
+   0.00123,
+   -0.014741,
+   0.00262
+  ],
+  "hi": [
+   0.5,
+   1.0,
+   1.5,
+   2.0,
+   3.0,
+   5.0,
+   1000000000.0
+  ],
+  "lo": [
+   0.0,
+   0.5,
+   1.0,
+   1.5,
+   2.0,
+   3.0,
+   5.0
+  ],
+  "mean": [
+   0.298159,
+   0.20069,
+   0.117707,
+   0.07016,
+   0.021216,
+   0.006581,
+   0.01983
+  ],
+  "n": [
+   3669,
+   4830,
+   3318,
+   2963,
+   4275,
+   4892,
+   8423
+  ]
+ }
+}

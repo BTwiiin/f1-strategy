@@ -1,0 +1,178 @@
+# Modelling plan (M4)
+
+This document fixes the definitions deferred to M4 ([`evaluation.md`](evaluation.md#open-definitions)) and resolves or accepts each M3 limitation ([`data_quality.md`](data_quality.md#limitations-carried-into-m4)). It is committed before any model-comparison result. Values are in `config/model.toml` and `config/evaluation.toml`; every value set here is provisional until the M7 freeze.
+
+Evidence comes from the exploratory notebooks `notebooks/N1`–`N7`. Their key numbers are in `notebooks/results/N*.json`, cited below as `N3:D3.g` (file : key). The notebooks read development data only through `Access("dev")`. They are retrospective and in-sample: none of them computes a forecast or compares models.
+
+## Data exposure and provenance
+
+The analysis looked at lap-time outcomes from both 2023 and 2024. **2024 is therefore partly exposed development data, not an untouched validation set.** It remains the season that selects models, but its results are optimistic to the extent that M4 decisions fit 2024. The only untouched test is the 2025 holdout.
+
+Each decision carries a provenance tag:
+
+| Tag | Meaning |
+|---|---|
+| structural | set without outcome data |
+| 2023-outcome | derived from 2023 lap times by a rule declared in the notebook before it ran; 2024 shown only as a check |
+| 2024-coverage | uses 2024 counts or availability, not lap times |
+| 2024-outcome | informed by 2024 lap times |
+
+Decisions are provisional until the experiments that use them (M5, M6) are complete. A decision may change only before the result that depends on it has been computed, and the change is recorded here.
+
+## Decisions
+
+### D1 Reference tyre age: 6 (2023-outcome)
+- **Rule** (N2): take stints k ≥ 2 on new sets and measure the excess of stint laps 2–5 over each stint's own linear trend on stint laps 6–15. The reference age is the first lap from which both the median and the 10 % trimmed mean of the excess stay within ±0.05 s.
+- **2023 result:** the excess at laps 3–5 is +0.11 / +0.05 / +0.05 s, giving 6. Alternative fit windows give 6 or 7 (`N2:D1_sensitivity`).
+- **2024 check:** gives 3 (3–5 across windows). The early-stint shape is therefore not stable between seasons.
+- **Consequences are small:**
+  - `A_max` is identical for reference ages 3 and 6 for every compound (`N1:a_max_pooled`).
+  - With linear `f_c`, B2's predictions do not depend on the reference age; it only re-expresses `δ_c`.
+- **Stint lap 2 on new sets** is a fresh-tyre peak (2024: −0.09 s; SOFT: −0.5 to −0.7 s). By user decision there is no lap-2 term. Laps below the reference age stay in training and remain T1 targets.
+- Contiguity of support is measured from the reference age.
+
+### D2 B2 form and training sample (2023-outcome)
+- B2 stays exactly as in [`scope.md`](scope.md#pace-model).
+- **Training rule:** race laps 1–5 are excluded from training (`first_training_race_lap = 6`).
+- **Evidence (stint 1, measured against its later trend):** race laps 2–5 are +0.99 / +0.31 / +0.11 / +0.09 s slow in 2023. The D1 tolerance rule gives lap 6 in both seasons (`N2:D2_rule_first_race_lap`).
+- The median per-race `g` barely moves: 0.0565 / 0.0559 / 0.0556 s/lap in 2023 for a first training lap of 2 / 5 / 6.
+- The rule lives here only, not in `scope.md`.
+
+### D3 Shrinkage (2024-coverage, 2023–2024-outcome)
+- **Estimator:** pooled method-of-moments empirical Bayes. Over circuits with two editions:
+  - τ² (between-circuit variance) = the covariance of the two editions;
+  - σ²_edition = (variance of the centred difference − mean sampling variance) / 2.
+- **Circuit weight** for `n` past editions: `w = τ² / (τ² + (σ²_edition + s̄²)/n)`.
+- **Gate:**
+  - The gate counts edition pairs **pooled over circuits** in the training window, never per circuit.
+  - A parameter receives circuit weight only if the 5 % circuit-bootstrap quantile of τ² is above zero.
+- **Evidence** (`N3:D3`):
+  - 13 circuits have a fitted dry race in both seasons.
+  - For `g`: τ² = 1.9·10⁻⁴ and σ²_edition = 0.9·10⁻⁴. The weight for one past edition is 0.44 (90 % interval 0.08–0.65). The estimate is stable only when all 13 pairs are used.
+  - Degradation slopes: stable for C3, not for C2 or C4.
+  - A 2024 walk-forward window holds 0–12 pairs, and 10 or more only in the last three races (`N3:pairs_available_per_2024_window`).
+- **Decision:** B2 uses **complete pooling** (circuit and season weights 0) in development and in the frozen procedure.
+  - Circuit and season effects computed with this estimator, gated at 10 or more pooled pairs, form feature group F2. They are kept only under D9.
+  - Reason: the development walk-forward cannot exercise a circuit level, and a component that development cannot validate does not enter the frozen holdout procedure.
+
+### D4 Loss (structural; supported by N4)
+- B2 uses a Huber loss with `k = 1.345` × the MAD-based residual SD. The GBM objective is Huber as well.
+- **Evidence:**
+  - residuals have a robust SD of 0.39 s against a plain SD of 0.61–0.65 s;
+  - excess kurtosis is 9–30;
+  - 13 % of residuals lie beyond 1.96 robust SDs, and three quarters of those are slow laps (`N4:tails`).
+
+### D5 Intervals (structural)
+- **Predictive intervals:** split conformal by horizon.
+  - The unit is the origin.
+  - Calibration uses the out-of-sample walk-forward errors of origins in the 10 most recent races before the target race, with at least 5 such races. 2023 races serve as calibration sources once enough history exists.
+  - Loss: pinball at 0.05 / 0.25 / 0.75 / 0.95.
+- **Coverage is an empirical calibration objective, not a guarantee.** Races are not exchangeable, and residuals are serially correlated (lag 1: 0.40–0.46, `N4:acf_lags_1_5`). Realised coverage is reported by horizon, compound and race.
+- **Strategy-parameter uncertainty:** race-cluster bootstrap, B = 200.
+
+### D6 T2 normalisation (structural)
+- **Anchor:** the first 3 clean laps of the stint with stint lap ≥ 6 (D1) and race lap ≥ 6 (D2). The predicted profile is normalised over the same laps. Anchor laps are not scored.
+- **What T2 measures:** a **retrospective, anchor-conditioned profile shape** that uses observed laps of the stint. It is not a pre-race absolute forecast, and no claim of pre-race absolute accuracy is made from it.
+- **Reporting:** results are reported with the anchor noise floor. The 3-lap anchor alone contributes about 0.26 s MAE for k ≥ 2 and 0.23 s for stint 1 (`N4:T2_anchor_floor`). Stint 1 is reported separately.
+
+### D7 GAM specification (structural; N2, N7)
+- **Form:** B2 plus a per-compound cubic P-spline in tyre age (10 knots, zero at the reference age) and a smooth race-lap trend `s(l)` (10 knots).
+- **Smoothing:** each penalty is chosen by GCV over λ ∈ {0.1, 1, 10, 100, 1000}.
+- **Why `s(l)`:** residuals of the linear-trend form are not flat over the race. The last tenth runs +0.15 to +0.21 s above the mean (`N2:residual_by_phase`).
+- **No tyre-age × race-phase interaction** (D10).
+- The shape of `s(l)` is model-implied. Strategy outputs still refit tyre parameters on the fixed common-trend grid.
+
+### D8 GBM specification (structural)
+- LightGBM fitted to race-cross-fitted out-of-fold B2 residuals.
+- **Features:** the feature groups admitted under D9.
+- **Fixed hyperparameters:**
+  - 7 leaves, at least 200 rows per leaf, learning rate 0.05;
+  - at most 2,000 trees, with early stopping (100 rounds) on the last 20 % of training-window races.
+- **Fallback:** to B2 outside support (`A_max` of the training window).
+
+### D9 Keep rule for feature groups and model rungs (structural; floor 2024-outcome)
+
+A feature group, the D12 increment, or a higher rung is kept only if all of the following hold on 2024 walk-forward targets:
+- **Practical gain:** the MAE gain at h = 10 is at least max(0.01 s, 10 % × (B2 MAE − 0.43 s)), where 0.43 s is the in-sample T1 floor at h = 10 (`N4:T1_insample_floor_mae_2024`).
+- **Stability:** the gain has the same sign in both halves of 2024 and in at least 60 % of races.
+- **Uncertainty:** the race-cluster 90 % interval of the gain excludes 0.
+- **Non-inferiority at h = 5 and h = 15:** the upper 90 % bound of the MAE deterioration is ≤ Δ_NI.
+  - Δ_NI = 0.01 s is a provisional practical margin, not zero deterioration.
+  - For reference, the race-cluster SD of a single MAE is 0.024 s (`N4:mae_cluster_sd_h10`). Paired differences are more precise, and Δ_NI is re-checked on the first real model pair in M5, before any group decision.
+- **Ties** go to fewer features.
+
+Signal sizes from N5 and N6 are context only. They do not decide anything:
+- traffic is +0.30 s at gaps under 0.5 s and about 0 beyond 2 s;
+- within-race track temperature is about 0.004 s/°C over a range of about 4 °C;
+- team-level slope deviations explain under 1 % of slope variance;
+- practice long-run slopes rank with race slopes at ρ ≈ 0.2;
+- the qualifying gap ranks with race pace level at ρ 0.68–0.80.
+
+### D10 Stint-order phase term: not carried into M6 (2024-coverage, synthetic)
+- **Phase overlap** (H6, `N1:phase_overlap`): no compound passes in at least 2 race thirds at every age band of its 2023 supported run. The counts are C1 4/6, C2 7/9, C3 8/10 and C4 6/8 bands; C5 is unsupported. High ages cannot occur early in a race.
+- **E1 false-positive rate** (binding H7, `N7:scenarios`):
+  - 4.8 % with correct noise and trend;
+  - 6.7 % under phase-dependent censoring;
+  - **11.2 % under tyre management** and **47 % under management, censoring and curvature combined**;
+  - 63 % when the trend curvature is assumed wrongly.
+- **Decision:** H7 fails, so steps 3–4 of [`stint_order.md`](stint_order.md#assessment) are not run. Stint-order invariance remains a documented limitation.
+
+### D11 T1 population (structural)
+- **Primary:** eligible origins in all dry races. **Secondary:** strategy-eligible races.
+- Training never filters on the current race's retrospective eligibility.
+
+### D12 Current-race information (structural; 2024-coverage)
+- **B2 rung:** δ_c, d_c and g are estimated from history only. The driver-race intercept comes from the driver's own laps before t0.
+- **B2 + race:** these parameters are additionally updated with clean laps of **all** drivers in the current race that are known at t0. The update is a precision-weighted combination of the historical and current-race estimates, with the race-level variance from a driver-block bootstrap. This uses only the information set of [`forecasting.md`](forecasting.md#t1-next-stint-forecast-primary).
+- **Reporting:**
+  - The increment is reported separately from architecture changes and kept only under D9.
+  - The B2 rung without current-race pooling stays in every comparison.
+  - B1 is unchanged.
+- **Evidence** (`N3:H9`):
+  - 71 % of dry-race origins have at least 3 other drivers and 30 clean laps on the fitted compound before t0 (median 82 laps); 11 % have none.
+- **Limitations:**
+  - 56 % of those laps come from drivers who already pitted onto the compound. They are selected by strategy choice and are never treated as a natural experiment.
+  - Counts use as-of-t0 classification.
+- **Leakage test (M5):** the update must not change when records with `available_at ≥ t0`, or retrospective race properties, are added.
+
+### D13 Late-race origins (structural)
+- **Flag:** laps remaining at stint start = scheduled `race_laps` − start lap + 1, using the scheduled distance only, never the completed one. An origin is flagged when this is ≤ 15 (`max_stint_lap`), i.e. its horizon reaches the flag.
+- Flagged origins are reported separately. **There is no training exclusion.**
+- **Evidence:** 2023 has 10 stints with clean laps and 10 or fewer laps remaining, and their effects flip sign between seasons (`N2:late_race`). A threshold derived from outcomes is therefore not estimable.
+  - Excluding late stints leaves `g` unchanged in 2023: median 0.0561 against 0.0559 (`N2:g_median_excluding_late_stints`).
+- **Non-stationarity risk:** the fastest-lap point, awarded in 2023–2024 and discontinued from 2025, changes late-race incentives in the holdout.
+
+### Prior for unsupported compounds (structural)
+- **With current-race data:** if laps on compound `c` known at t0 exist in the current race, use them as in D12.
+- **Otherwise:** δ_c (and d_c) = the training-window mean over races, for the same relative label (HARD/MEDIUM/SOFT), at events whose nomination includes a C-code adjacent to `c`. The forecast is flagged *unsupported*.
+- **Evidence:** C5 was nominated but unsupported at 2 of the 24 2024 training windows (`N1:nominated_unsupported`).
+
+### Further findings that shape M5
+- **H2, `tyre_age_at_start` is reliable:** used minus new sets at the same recorded age gives −0.035 s (90 % interval −0.064 to +0.001), within ±0.1 s (`N6:H2`). F1 uses it as recorded.
+- **H8, censoring:**
+  - Short stints ended by a green-flag stop are steeper than long ones (net slope 0.071 against 0.021 s/lap). That contrast is larger than for final stints ending at the flag (0.033 against 0.003) (`N5:H8_censoring`).
+  - Endogenous selection is not ruled out, so the M5 censoring diagnostic compares origins that reached `h` with those that did not, by stint end type.
+- **Post-stop level:** the residual drops by 0.11 s across stops in 2024 (90 % interval −0.16 to −0.06; 2023: −0.00, −0.10 to +0.13) (`N2:post_stop_residual_jump`). This is a level change that B2's shared intercept misses; it is tracked by the post-stop metric and is a target for F1 and the GAM age term.
+
+## M3 limitations
+
+| Limitation | Resolution |
+|---|---|
+| Practice and qualifying classification is structural only | Resolved for F6: a structural long-run filter (±3 % of the stint median, ≥ 6 laps; 70 % of eligible driver-weekends, 38 % on sprint weekends) and a compound-matched qualifying gap (`N6`) |
+| Restarts within sessions | Accepted: no checkpoint lies inside practice or qualifying |
+| Laps that are never available | Accepted: never released by construction |
+| Practice stints without compound; unconfirmed or empty boundaries | Accepted: long runs use dry compounds only |
+| 19 unmatched lap deletions | Accepted |
+| Alternative tyre allocation | Compound-matched gap. It does not remove the distortion fully (2023 ρ 0.57 with those weekends, 0.68 without), so F6 marks these weekends |
+| Support per walk-forward window | Adopted (`N1:walk_forward_a_max`): C1–C4 are supported in every 2024 window; C5 is unsupported in the first 7 windows |
+| C5 and C1 thin | Accepted, with the support fallback and the unsupported-compound prior |
+| Long tails after lap-1 red flags | Handled by contiguous `A_max` plus margin E |
+| Labels move between events | Parameters by C-code; the prior uses relative labels |
+| Reference age, contiguity age, age 2 | D1 |
+| Forecast coverage | Reported by horizon; censoring diagnostic by end type (H8) |
+| Single yellow | Accepted, recorded not excluded (+0.09 s mean, `N5:single_yellow`) |
+| Double yellow | Exclusion kept: median +0.07 s against the same driver's neighbouring laps; 32 % slower than one robust SD (`N5:double_yellow`) |
+
+## Not decided here
+
+The E2 target and abstention handling, the E3 pace adjustment and placebo, the green-flag pit-loss estimator and the Pirelli collection procedure stay open ([`evaluation.md`](evaluation.md#open-definitions)).

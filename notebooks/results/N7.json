@@ -1,0 +1,70 @@
+{
+ "H7_holds": false,
+ "H7_max_binding_rate": 0.473333,
+ "noise_ar1": 0.433708,
+ "noise_df": 4.0,
+ "noise_sd": 0.498849,
+ "scenarios": {
+  "correct, h=0, fit h=0": {
+   "binding": true,
+   "mean_gamma": [
+    -5e-06,
+    3e-06,
+    -7e-06
+   ],
+   "rate": 0.048333,
+   "tests": 600
+  },
+  "correct, h=1e-4, fit h=0 (misspecified)": {
+   "binding": false,
+   "mean_gamma": [
+    -0.000152,
+    -0.000144,
+    -0.000162
+   ],
+   "rate": 0.626667,
+   "tests": 600
+  },
+  "correct, h=1e-4, fit h=1e-4": {
+   "binding": true,
+   "mean_gamma": [
+    -5e-06,
+    3e-06,
+    -7e-06
+   ],
+   "rate": 0.048333,
+   "tests": 600
+  },
+  "management + phase censoring + h=1e-4, fit h=1e-4": {
+   "binding": true,
+   "mean_gamma": [
+    -0.000145,
+    -0.000154,
+    -9.9e-05
+   ],
+   "rate": 0.473333,
+   "tests": 600
+  },
+  "phase censoring (first stint caps x0.6), fit h=0": {
+   "binding": true,
+   "mean_gamma": [
+    -3e-06,
+    1e-05,
+    -3e-06
+   ],
+   "rate": 0.066667,
+   "tests": 600
+  },
+  "tyre management, fit h=0": {
+   "binding": true,
+   "mean_gamma": [
+    -6.1e-05,
+    -4.8e-05,
+    -1.2e-05
+   ],
+   "rate": 0.111667,
+   "tests": 600
+  }
+ },
+ "seeds": 200
+}

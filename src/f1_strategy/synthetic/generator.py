@@ -20,6 +20,16 @@ Variants:
   trades ``management_pace_cost`` s/lap for degradation scaled by ``management_deg_factor``.
   The effect depends on the plan, so it is not representable by a ``ParameterSet``;
   ``truth`` then holds the base (unmanaged) parameters.
+
+Options for the M4 stint-order experiment (E1), all neutral at their defaults:
+
+- ``trend_curvature`` ``h``: the common trend becomes ``-g * (l - 1) - h * (l - 1)**2``
+  (not representable by a ``ParameterSet``; ``truth`` keeps the linear part).
+- ``noise_df``: Student-t noise with this many degrees of freedom, scaled to ``noise_sd``.
+- ``noise_ar1``: AR(1) noise within each driver-race with this lag-1 correlation and
+  stationary SD ``noise_sd``.
+- ``early_cap_factor``: the first stint's censoring age is scaled by this factor, so early
+  stints end sooner than later ones (phase-dependent censoring).
 """
 
 from dataclasses import dataclass, field
@@ -57,6 +67,10 @@ class SyntheticConfig:
     management_threshold_laps: int = 25
     management_pace_cost: float = 0.2
     management_deg_factor: float = 0.5
+    trend_curvature: float = 0.0  # s/lap^2
+    noise_df: float | None = None
+    noise_ar1: float = 0.0
+    early_cap_factor: float = 1.0
 
     def __post_init__(self) -> None:
         check_compounds(self.compounds)
@@ -78,6 +92,12 @@ class SyntheticConfig:
             raise ValueError("in_lap_share must be in [0, 1]")
         if min(self.driver_race_sd, self.noise_sd) < 0:
             raise ValueError("standard deviations must be non-negative")
+        if self.noise_df is not None and self.noise_df <= 2:
+            raise ValueError("noise_df must exceed 2 (finite variance)")
+        if not -1 < self.noise_ar1 < 1:
+            raise ValueError("noise_ar1 must be in (-1, 1)")
+        if not 0 < self.early_cap_factor <= 1:
+            raise ValueError("early_cap_factor must be in (0, 1]")
 
     @property
     def common_trend_gain(self) -> float:
@@ -158,7 +178,10 @@ def plan_laps(cfg: SyntheticConfig, plan: Plan, race_laps: int) -> dict[str, np.
         "stint": np.array(stint_idx),
         "is_in_lap": in_lap,
         "is_out_lap": out_lap,
-        "lap_time": tyre - cfg.common_trend_gain * (lap - 1) + pit,
+        "lap_time": tyre
+        - cfg.common_trend_gain * (lap - 1)
+        - cfg.trend_curvature * (lap - 1) ** 2
+        + pit,
     }
 
 
@@ -175,18 +198,27 @@ def _feasible_sequences(
         for n in sorted(stop_counts)
         for seq in product(cfg.compounds, repeat=n + 1)
         if len(set(seq)) >= rules.min_distinct_dry_compounds
-        and len(seq) <= rules.race_laps <= sum(caps[c] for c in seq)
+        and len(seq)
+        <= rules.race_laps
+        <= _first_cap(caps[seq[0]], cfg.early_cap_factor) + sum(caps[c] for c in seq[1:])
     ], caps
 
 
-def _sample_plan(rng: np.random.Generator, seqs, caps, race_laps: int) -> Plan:
+def _first_cap(cap: int, factor: float) -> int:
+    return cap if factor == 1 else max(1, round(cap * factor))
+
+
+def _sample_plan(
+    rng: np.random.Generator, seqs, caps, race_laps: int, early_cap_factor: float = 1.0
+) -> Plan:
     """Random feasible plan: stint lengths drawn sequentially within the censoring caps."""
     seq = seqs[rng.integers(len(seqs))]
     remaining, lengths = race_laps, []
     for k, c in enumerate(seq[:-1]):
         later = seq[k + 1 :]
+        cap = _first_cap(caps[c], early_cap_factor) if k == 0 else caps[c]
         lo = max(1, remaining - sum(caps[x] for x in later))
-        hi = min(caps[c], remaining - len(later))
+        hi = min(cap, remaining - len(later))
         lengths.append(int(rng.integers(lo, hi + 1)))
         remaining -= lengths[-1]
     return Plan(seq, tuple(np.cumsum(lengths).tolist()))
@@ -208,7 +240,7 @@ def generate_laps(cfg: SyntheticConfig, rules: EventRules | None = None) -> Synt
         )
     rng = np.random.default_rng(cfg.seed)
     keys = [(r, d) for r in range(cfg.n_races) for d in range(cfg.n_drivers)]
-    plans = {k: _sample_plan(rng, seqs, caps, cfg.race_laps) for k in keys}
+    plans = {k: _sample_plan(rng, seqs, caps, cfg.race_laps, cfg.early_cap_factor) for k in keys}
     offsets = rng.normal(0.0, cfg.driver_race_sd, len(keys))
 
     cols: dict[str, list[np.ndarray]] = {}
@@ -225,5 +257,24 @@ def generate_laps(cfg: SyntheticConfig, rules: EventRules | None = None) -> Synt
         for k, v in laps.items():
             cols.setdefault(k, []).append(v)
     data = {k: np.concatenate(v) for k, v in cols.items()}
-    data["lap_time"] = data["lap_time"] + rng.normal(0.0, cfg.noise_sd, len(data["lap_time"]))
+    data["lap_time"] = data["lap_time"] + _noise(rng, cfg, len(data["lap_time"]))
     return SyntheticRaceData(**data, plans=plans, truth=truth(cfg))
+
+
+def _noise(rng: np.random.Generator, cfg: SyntheticConfig, n: int) -> np.ndarray:
+    """Lap noise with SD ``noise_sd``; rows are grouped by driver-race in lap order."""
+    if cfg.noise_df is None and cfg.noise_ar1 == 0:
+        return rng.normal(0.0, cfg.noise_sd, n)  # default stream, unchanged
+    if cfg.noise_df is None:
+        z = rng.normal(0.0, 1.0, n)
+    else:
+        z = rng.standard_t(cfg.noise_df, n) * np.sqrt((cfg.noise_df - 2) / cfg.noise_df)
+    if cfg.noise_ar1:
+        rho = cfg.noise_ar1
+        z = z.reshape(-1, cfg.race_laps)
+        e = np.empty_like(z)
+        e[:, 0] = z[:, 0]
+        for t in range(1, cfg.race_laps):
+            e[:, t] = rho * e[:, t - 1] + np.sqrt(1 - rho**2) * z[:, t]
+        z = e.ravel()
+    return cfg.noise_sd * z

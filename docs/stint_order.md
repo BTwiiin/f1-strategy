@@ -71,3 +71,5 @@ Implementation is not proposed now. If it is reconsidered after M3, the experime
 ## Status after the M0 revision
 
 The analysis above assumes free stint intercepts. Under the shared driver-race intercept now adopted (B2), compound-relative phase terms are partly identified from variation in when each compound is run; that variation is chosen by teams and therefore confounded. Steps 1–2 move to M4 and steps 3–4 to the M6 ablation, with thresholds fixed in `modelling_plan.md`. Order effects from phase-aware models are reported as model-implied ([`evaluation.md`](evaluation.md#model-equivalent-plans)).
+
+**M4 result.** Steps 1–2 failed their pre-declared checks: phase overlap is incomplete for every compound, and the E1 false-positive rate exceeds 10 % under tyre management. Steps 3–4 are therefore not run, and no phase term enters M6 ([`modelling_plan.md`](modelling_plan.md#d10-stint-order-phase-term-not-carried-into-m6-2024-coverage-synthetic)).

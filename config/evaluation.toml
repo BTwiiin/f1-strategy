@@ -23,8 +23,29 @@ max_stint_lap = 15                # fixed: last forecast target, in stint laps
 min_clean_laps_before_origin = 3  # provisional
 
 [ablation]
-# Cumulative order of feature groups (docs/forecasting.md). Keep-rule values: modelling_plan.md (M4).
+# Cumulative order of feature groups (docs/forecasting.md). Keep rule: modelling_plan.md (D9).
 group_order = ["F1_tyre", "F2_context", "F3_team_driver", "F4_weather", "F5_traffic", "F6_same_weekend"]  # fixed
+primary_horizon = 10              # provisional
+min_gain_s = 0.01                 # provisional: practical floor of the MAE gain
+min_gain_share_of_gap = 0.10      # provisional: share of (B2 MAE - noise floor)
+noise_floor_s = 0.43              # provisional: in-sample T1 floor at h = 10 (N4)
+min_race_share_same_sign = 0.60   # provisional
+ci_level = 0.90                   # provisional: race-cluster bootstrap interval
+noninferiority_margin_s = 0.01    # provisional: Delta_NI at the other horizons
+
+[intervals]
+# Interval method: modelling_plan.md (D5). Coverage is an empirical calibration objective.
+method = "split_conformal"        # provisional
+calibration_races = 10            # provisional: trailing races of out-of-sample origins
+min_calibration_races = 5         # provisional
+quantiles = [0.05, 0.25, 0.75, 0.95]  # provisional: pinball loss
+parameter_bootstrap_samples = 200     # provisional: race-cluster bootstrap for strategy inputs
+
+[t2]
+# T2 normalisation: modelling_plan.md (D6).
+anchor_laps = 3                   # provisional: first clean laps at or after both minima
+anchor_min_stint_lap = 6          # provisional: = reference tyre age (D1)
+anchor_min_race_lap = 6           # provisional: = first training race lap (D2)
 
 [clean_laps]
 # Lap classification thresholds. Rules: docs/evaluation.md (Lap classification).
