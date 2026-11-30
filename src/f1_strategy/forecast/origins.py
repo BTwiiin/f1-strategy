@@ -9,6 +9,8 @@ initial tyre age, start lap), which the contract adds at ``t0``. Column meanings
 - ``n_mu_laps``, ``mu_fallback``: clean laps at race lap >= ``first_training_race_lap``
   (D2) and whether fewer than ``min_mu_laps`` exist (D16).
 - ``laps_remaining_at_start``, ``late_origin``: from the scheduled distance only (D13).
+- ``own_laps``: ``(lap_number, compound_code, tyre_age, lap_duration)`` of the same clean
+  laps, in lap order, for the driver level of B2 (D16).
 """
 
 from dataclasses import dataclass
@@ -25,7 +27,7 @@ COLUMNS = (
     "season", "session_key", "meeting_key", "circuit_key", "race_index", "driver_number",
     "stint_number", "t0", "lap_start", "compound", "compound_code", "tyre_age_at_start",
     "new_set", "n_clean_before", "eligible", "b0", "b0_n", "n_mu_laps", "mu_fallback",
-    "race_laps", "laps_remaining_at_start", "late_origin",
+    "race_laps", "laps_remaining_at_start", "late_origin", "own_laps",
 )  # fmt: skip
 
 
@@ -79,13 +81,14 @@ class _Schedule:
 
 def known_clean_laps(
     info: AsOf, session_key: int, driver_number: int, t: datetime
-) -> list[tuple[int, float]]:
-    """``(lap_number, lap_duration)`` of the driver's clean laps known at ``t``: available
-    before ``t``, with lap deletions and reinstatements in force at ``t``."""
+) -> list[tuple[int, str, int, float]]:
+    """``(lap_number, compound_code, tyre_age, lap_duration)`` of the driver's clean laps
+    known at ``t``: available before ``t``, with lap deletions and reinstatements in force
+    at ``t``."""
     return (
         info.as_of("laps_clean", t, session_key, driver_number)
         .filter("exclusion_reason IS NULL")
-        .project("lap_number, lap_duration")
+        .project("lap_number, compound_code, tyre_age, lap_duration")
         .order("lap_number")
         .fetchall()
     )
@@ -105,9 +108,9 @@ def origin_features(
     if fitted is None:
         raise ValueError(f"stint {stint_number} of driver {driver_number} unknown at {t0}")
     laps = known_clean_laps(info, session_key, driver_number, t0)
-    durations = [d for _, d in laps]
+    durations = [lap[-1] for lap in laps]
     b0_laps = durations[-B0_LAPS:]
-    n_mu = sum(n >= cfg.first_training_race_lap for n, _ in laps)
+    n_mu = sum(lap[0] >= cfg.first_training_race_lap for lap in laps)
     sched = (schedule or _Schedule(info)).row[session_key]
     race_laps = sched["race_laps"]
     remaining = None if race_laps is None else race_laps - fitted["lap_start"] + 1
@@ -133,6 +136,7 @@ def origin_features(
         "race_laps": race_laps,
         "laps_remaining_at_start": remaining,
         "late_origin": remaining is not None and remaining <= cfg.max_stint_lap,
+        "own_laps": tuple(laps),
     }
 
 
@@ -156,4 +160,12 @@ def origin_table(
             frame["stint_number"], frame["t0"], strict=True,
         )
     ]  # fmt: skip
-    return {c: np.array([r[c] for r in rows], dtype=object) for c in COLUMNS}
+    return {c: object_column([r[c] for r in rows]) for c in COLUMNS}
+
+
+def object_column(values: list) -> np.ndarray:
+    """1-D object array; tuples stay elements (``np.array`` would add dimensions)."""
+    out = np.empty(len(values), dtype=object)
+    for i, v in enumerate(values):
+        out[i] = v
+    return out

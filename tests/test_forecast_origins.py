@@ -140,7 +140,7 @@ def test_l4_known_laps_respect_availability_and_deletion_times(race):
     info = AsOf(acc)
 
     def laps(driver, t):
-        return [n for n, _ in origins.known_clean_laps(info, RACE, driver, t)]
+        return [lap[0] for lap in origins.known_clean_laps(info, RACE, driver, t)]
 
     # The in-lap (8) is classified once lap 9 starts at t0: not known at t0.
     assert max(laps(2, at(722))) == 7
@@ -200,5 +200,6 @@ def test_l4_deletion_before_t0_makes_the_origin_ineligible(tmp_path, references)
             f = _features(acc, RACE, 1, 2, at(540))
             assert (f["n_clean_before"], f["eligible"]) == (n, eligible), name
             assert f["b0_n"] == n, name
+            assert (3 in [lap[0] for lap in f["own_laps"]]) == eligible, name  # B2's mu laps
         finally:
             acc.close()

@@ -114,6 +114,8 @@ def test_l1_prefix_invariance_on_real_races(table, tmp_path):
             )
             try:
                 got = origins.origin_features(AsOf(short), sk, d, k, t0, cfg)
+                # B2's driver-level laps (own_laps) are part of the comparison.
+                assert len(got["own_laps"]) == got["n_clean_before"]
                 assert got == origins.origin_features(AsOf(full), sk, d, k, t0, cfg), (sk, d, k)
             finally:
                 full.close()

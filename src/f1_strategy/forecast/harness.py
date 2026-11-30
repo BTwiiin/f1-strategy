@@ -32,7 +32,7 @@ HISTORY_COLUMNS = (
 GRID_FROM_ORIGIN = (
     "season", "session_key", "race_index", "driver_number", "stint_number", "t0", "lap_start",
     "compound_code", "tyre_age_at_start", "new_set", "eligible", "b0", "mu_fallback",
-    "late_origin",
+    "late_origin", "own_laps",
 )  # fmt: skip
 
 

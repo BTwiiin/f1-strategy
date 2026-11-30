@@ -2,15 +2,16 @@
 and scoring-side targets, so harness and metrics run end to end without real data.
 
 Mapping: race id -> ``session_key`` (season 2024, race order = race id), every stint k >= 2
-of a driver-race is an origin, laps 1, in-laps and out-laps are not clean, and a target is
-a clean lap of the origin's stint at stint lap <= ``max_stint_lap``. Final stints end at the
-chequered flag (``race_end``), others with a green-flag stop.
+of a driver-race is an origin (``own_laps``: its clean laps before the stint), laps 1,
+in-laps and out-laps are not clean, and a target is a clean lap of the origin's stint at
+stint lap <= ``max_stint_lap``. Final stints end at the chequered flag (``race_end``),
+others with a green-flag stop.
 """
 
 import numpy as np
 
 from f1_strategy.forecast.harness import HISTORY_COLUMNS, History
-from f1_strategy.forecast.origins import COLUMNS, OriginConfig
+from f1_strategy.forecast.origins import COLUMNS, OriginConfig, object_column
 from f1_strategy.synthetic.generator import SyntheticRaceData
 
 
@@ -40,8 +41,13 @@ def origin_table(
             continue
         lap_start = int(data.lap[rows[0]])
         before = (data.race_id == race) & (data.driver_id == driver) & ok & (data.lap < lap_start)
-        laps = np.sort(data.lap[before])
-        times = data.lap_time[before][np.argsort(data.lap[before])]
+        order = np.argsort(data.lap[before])
+        laps, times = data.lap[before][order], data.lap_time[before][order]
+        own = tuple(
+            (int(n), str(c), int(a), float(t))
+            for n, c, a, t in zip(laps, data.compound[before][order],
+                                  data.tyre_age[before][order], times, strict=True)
+        )  # fmt: skip
         n_mu = int((laps >= cfg.first_training_race_lap).sum())
         remaining = race_laps - lap_start + 1
         start_age = int(data.tyre_age[rows[0]]) - 1
@@ -55,8 +61,9 @@ def origin_table(
             "b0": float(times[-3:].mean()) if laps.size else None, "b0_n": int(min(3, laps.size)),
             "n_mu_laps": n_mu, "mu_fallback": n_mu < cfg.min_mu_laps, "race_laps": race_laps,
             "laps_remaining_at_start": remaining, "late_origin": remaining <= cfg.max_stint_lap,
+            "own_laps": own,
         })  # fmt: skip
-    return {c: np.array([r[c] for r in rows_out], dtype=object) for c in COLUMNS}
+    return {c: object_column([r[c] for r in rows_out]) for c in COLUMNS}
 
 
 def history_at(data: SyntheticRaceData, first_training_race_lap: int):
