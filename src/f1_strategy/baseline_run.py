@@ -4,14 +4,16 @@ a. forecasts of every rung for all 2024 eligible origins (walk-forward; 2023 is 
    only), with the per-window B2 fits (delta, d, g) and B1 used ages saved;
 b. the one common scored set (D17);
 c. the Δ_NI re-check on B2 against B1 (D19), before any other comparison;
-d. metrics per rung, separate rows and paired race-cluster differences.
+d. metrics per rung, separate rows and paired race-cluster differences;
+g. (S9) ``g`` per 2024 training window against the fuel reference, from the fits saved in
+   stage a (no refit). Descriptive only; no action follows from it.
 
 Each stage writes its outputs under ``reports/m5_baselines/`` and the next stage reads only
 those files (and the scoring connection), so a stage never sees a later stage's numbers.
 Scoring side: it reads targets and outcomes, so it lives outside ``forecast/`` (L11).
 Descriptive only: no keep/drop verdict is computed (M6).
 
-Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d}``.
+Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g}``.
 """
 
 import argparse
@@ -60,7 +62,11 @@ def provenance() -> dict:
     """HEAD and whether tracked files are unmodified (the runner itself may be untracked)."""
     return {
         "head": _git("rev-parse", "HEAD"),
-        "tracked_tree_clean": _git("status", "--porcelain", "--untracked-files=no") == "",
+        # The tracked report outputs under reports/ are rewritten by the run itself.
+        "tracked_tree_clean": _git(
+            "status", "--porcelain", "--untracked-files=no", "--", ".", ":!reports"
+        )
+        == "",
         "runner_tracked": _git("ls-files", "src/f1_strategy/baseline_run.py") != "",
     }
 
@@ -455,8 +461,79 @@ def stage_d() -> None:
     res["report_provenance"] = provenance()
     res["metrics_config"] = mc.__dict__
     _dump("results.json", res)
-    (OUT.parent / "m5_baselines.md").write_text(render(res, _load("stage_a.json")))
+    _write_report(res)
     print(f"stage d: report at {(OUT.parent / 'm5_baselines.md').relative_to(REPO)}")
+
+
+def _int_keys(x):
+    """Undo JSON's string keys for integer keys (horizons, stint laps, races)."""
+    if isinstance(x, dict):
+        return {int(k) if isinstance(k, str) and k.isdigit() else k: _int_keys(v)
+                for k, v in x.items()}  # fmt: skip
+    if isinstance(x, list):
+        return [_int_keys(v) for v in x]
+    return x
+
+
+def _write_report(res: dict) -> None:
+    """Render from the saved form of the results, so stage d and later stages agree."""
+    res = _int_keys(json.loads(json.dumps(res, default=_json)))
+    g = _load("g_vs_fuel.json") if (OUT / "g_vs_fuel.json").exists() else None
+    (OUT.parent / "m5_baselines.md").write_text(render(res, _load("stage_a.json"), g))
+
+
+# --- g. common trend against the fuel reference (S9) ----------------------------------------
+
+
+def stage_g() -> None:
+    """``g`` of each 2024 window's B2 fit (saved in stage a) against the fuel reference
+    (docs/common_trend.md). Reads no data and fits nothing."""
+    prov = _check_head("g")
+    # Season order = history size (every dry race adds one); windows with equal history
+    # (a race that is not dry in between) share the same training races and the same fit.
+    fits = sorted(_load("b2_fits_2024.json").items(), key=lambda kv: kv[1]["n_training_races"])
+    ct = config.load("model")["common_trend"]
+    lo, hi, med = ct["fuel_gain_min"], ct["fuel_gain_max"], ct["fuel_gain_median"]
+    windows, prev = [], None
+    for sk, f in fits:
+        g = f["g"]
+        windows.append({
+            "session_key": int(sk), "training_races": f["n_training_races"], "g": g,
+            "step": None if prev is None else g - prev,
+            "in_fuel_range": lo <= g <= hi, "minus_fuel_median": g - med,
+        })  # fmt: skip
+        prev = g
+    gs = np.array([w["g"] for w in windows])
+    steps = np.diff(gs)
+    n2 = json.loads((REPO / "notebooks/results/N2.json").read_text())
+    _dump(
+        "g_vs_fuel.json",
+        {
+            "provenance": prov,
+            "fuel_reference": {"min": lo, "max": hi, "median": med},
+            "windows": windows,
+            "summary": {
+                "windows": len(windows),
+                "in_fuel_range": int(sum(w["in_fuel_range"] for w in windows)),
+                "min": float(gs.min()),
+                "median": float(np.median(gs)),
+                "max": float(gs.max()),
+                "first": float(gs[0]),
+                "last": float(gs[-1]),
+                "last_minus_first": float(gs[-1] - gs[0]),
+                "max_abs_step": float(np.abs(steps).max()),
+                "median_abs_step": float(np.median(np.abs(steps))),
+                "abs_step_first_half": float(np.abs(steps[: steps.size // 2]).mean()),
+                "abs_step_second_half": float(np.abs(steps[steps.size // 2 :]).mean()),
+            },  # fmt: skip
+            "context_N2_per_race_median_first_lap_6": n2["g_median_by_first_training_lap"]["6"],
+        },
+    )
+    res = _load("results.json")
+    res["report_provenance"] = prov  # the report is re-rendered by this commit's runner
+    _dump("results.json", res)
+    _write_report(res)
+    print(f"stage g: {len(windows)} windows, report updated")
 
 
 # --- report ---------------------------------------------------------------------------------
@@ -471,7 +548,7 @@ def _ci(d, nd=3) -> str:
            f"[{_f(d['lower'], nd)}, {_f(d['upper'], nd)}]"  # fmt: skip
 
 
-def render(res: dict, a: dict) -> str:
+def render(res: dict, a: dict, g_fuel: dict | None = None) -> str:
     mc = res["metrics_config"]
     hs = mc["horizons"]
     b, c = res["stage_b"], res["stage_c"]
@@ -605,7 +682,7 @@ def render(res: dict, a: dict) -> str:
         "| min | 10 % | 25 % | median | 75 % | 90 % | max | mean | SD | races < 0 |",
         "|---|---|---|---|---|---|---|---|---|---|",
         "| "
-        + " | ".join(f"{q[k]:+.3f}" for k in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1))
+        + " | ".join(f"{v:+.3f}" for v in q.values())  # stored in quantile order
         + f" | {r2['mean_of_race_means']:+.3f} | {r2['sd_of_race_means']:.3f} | "
         f"{r2['races_negative']} |",
         "",
@@ -662,9 +739,48 @@ def render(res: dict, a: dict) -> str:
         "",
     ]
     L += _group_table(res["rows"], hs)
-    L += ["", f"Unsupported-compound origins in the common set: {res['unsupported_origins']}.",
+    L += ["", f"Unsupported-compound origins in the common set: "
+          f"{[tuple(o) for o in res['unsupported_origins']]}.",
           ""]  # fmt: skip
+    if g_fuel is not None:
+        L += _render_g(g_fuel)
     return "\n".join(L) + "\n"
+
+
+def _render_g(g: dict) -> list[str]:
+    fr, sm = g["fuel_reference"], g["summary"]
+    n2 = g["context_N2_per_race_median_first_lap_6"]
+    L = [
+        "## S9. Common trend `g` per training window against the fuel reference",
+        "",
+        "Descriptive only; no action follows from it (pre-registered). `g` (s/lap, positive = "
+        "faster each lap) of the B2 history fit at the start of each 2024 race, from the fits "
+        "saved in stage a (no refit). Fuel reference: per-circuit fuel gain of the 2019 TUM "
+        f"parameter sets, {fr['min']}–{fr['max']} s/lap, median {fr['median']} "
+        "(`docs/common_trend.md`); a plausibility reference for the fuel component, not a "
+        "validation criterion for `g`, which also contains track evolution. Windows are in "
+        "season order; each dry race adds one race to the history, and windows with equal "
+        "history share the same fit.",
+        "",
+        f"- Windows: {sm['windows']}; inside the fuel range: {sm['in_fuel_range']}.",
+        f"- `g`: min {sm['min']:.4f}, median {sm['median']:.4f}, max {sm['max']:.4f}; first "
+        f"window {sm['first']:.4f}, last {sm['last']:.4f} (change {sm['last_minus_first']:+.4f}).",
+        f"- Change per added race: median |Δg| {sm['median_abs_step']:.4f}, max |Δg| "
+        f"{sm['max_abs_step']:.4f}; mean |Δg| {sm['abs_step_first_half']:.4f} over the first "
+        f"half of the steps and {sm['abs_step_second_half']:.4f} over the second.",
+        f"- Context (in-sample, one fit per race, `N2:g_median_by_first_training_lap`, first "
+        f"training lap 6): median per-race `g` {n2['2023']:.4f} (2023), {n2['2024']:.4f} "
+        "(2024).",
+        "",
+        "| Window (race) | Training races | g | Δg | g − fuel median | In fuel range |",
+        "|---|---|---|---|---|---|",
+    ]
+    for w in g["windows"]:
+        step = "—" if w["step"] is None else f"{w['step']:+.4f}"
+        inside = "yes" if w["in_fuel_range"] else "no"
+        L.append(f"| {w['session_key']} | {w['training_races']} | {w['g']:.4f} | {step} | "
+                 f"{w['minus_fuel_median']:+.4f} | {inside} |")  # fmt: skip
+    return [*L, ""]
 
 
 def _group_table(groups: dict, hs) -> list[str]:
@@ -678,9 +794,9 @@ def _group_table(groups: dict, hs) -> list[str]:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="baseline_run")
-    p.add_argument("stage", choices=["a", "b", "c", "d"])
+    p.add_argument("stage", choices=["a", "b", "c", "d", "g"])
     stage = p.parse_args(argv).stage
-    {"a": stage_a, "b": stage_b, "c": stage_c, "d": stage_d}[stage]()
+    {"a": stage_a, "b": stage_b, "c": stage_c, "d": stage_d, "g": stage_g}[stage]()
 
 
 if __name__ == "__main__":
