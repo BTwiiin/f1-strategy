@@ -220,53 +220,84 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
     - for δ_c, drivers with laps on c and on another C-code in the fit;
     - for d_c, drivers with at least 2 laps on c at different tyre ages;
     - for g, drivers with laps in at least 2 stints.
-  - **Bootstrap:** if a parameter is not estimable in any draw, it is not updated.
-  - **Every fit is full rank and converged.** This applies D18's full-rank requirement to every fit: the current-race fit, each of its bootstrap draws, and each past-race fit and draw used for τ².
-    - Every fit runs B2's rank check before the Huber IRLS, and a rank-deficient fit yields no estimate.
-    - As a safety net, a fit not converged after 10,000 iterations also yields no estimate. B2 + race fits use this higher cap; B2 is unchanged at 100.
-    - Consequences:
-      - if the current-race fit fails, nothing is updated and the forecast is B2's;
-      - if any current-race draw fails, nothing is updated (the bootstrap rule above);
-      - a past race with a failed fit or draw is left out of τ².
-    - The update summary reports rank-deficient and not-converged fits as separate reasons.
-    - Fixed after the first real B0–B2 errors and before any B2 + race error. Reason: in the first run of the synthetic recovery check, a rank-deficient bootstrap draw (122 laps, rank 5 of 6) made the IRLS cycle with period 2 instead of converging.
+  - **Bootstrap:** if a parameter is not estimable in any draw, it is not updated (decision 4).
+  - **Rank and convergence, per parameter.** This applies to every fit: the current-race fit, each of its bootstrap draws, and each past-race fit and draw used for τ².
+    - Every fit runs B2's rank check before the Huber IRLS. A rank-deficient design is fitted on a reduced full-rank parameterisation: a basis of the row space of the within-driver design X.
+    - A parameter counts as not estimable in that fit only if e_j is not in the row space of X. Only those parameters are blocked:
+      - in the current-race fit, they are not updated;
+      - in a bootstrap draw, they are not updated;
+      - in a past race, that race is left out of that parameter's τ².
+    - **Safety net:** a fit not converged after 10,000 iterations yields no estimate at all.
+      - If the current-race fit does not converge, nothing is updated and the forecast is B2's.
+      - If any current-race draw does not converge, nothing is updated.
+      - A past race with an unconverged fit or draw is left out of τ².
+      - B2 + race fits use this higher cap; B2 is unchanged at 100.
+    - The update summary reports "not estimable" and "not converged" as separate reasons.
+    - **History of this rule** (all after the first real B0–B2 errors and before any B2 + race error):
+      - **First rule:** a rank-deficient fit yielded no estimate at all. One rank-deficient draw blocked every parameter, and a past race with one rank-deficient draw was left out of τ² entirely. It was fixed because, in the first run of the synthetic recovery check, a rank-deficient bootstrap draw (122 laps, rank 5 of 6) made the IRLS cycle with period 2.
+      - **Changed to the per-parameter rule** because forecast-only scans of the 2024 origins (no errors) showed that whole-draw blocking makes updates very rare. Over all 676 eligible 2024 origins:
+
+        | | First rule | Per-parameter rule |
+        |---|---|---|
+        | Origins with any update | 129 (19 %) | 335 (50 %) |
+        | δ updated | 0 origins | 221 origins |
+        | d updated | 129 origins | 312 origins (579 of 1,693 parameters) |
+        | g updated | 129 origins | 335 origins (of 675) |
+
+        By origin start lap (164, 215, 234 and 63 origins in the bins 1–15, 16–30, 31–45 and later), origins with a g update went from 1 / 37 / 69 / 22 to 2 / 123 / 154 / 56, and with a δ update from 0 / 0 / 0 / 0 to 1 / 82 / 94 / 44.
+      - **Real 2024 fits:**
+        - current-race fits: 199 of 675 rank-deficient;
+        - current-race bootstrap draws: 10,885 of 51,000 rank-deficient and 6 not converged;
+        - past-race fits: 4 of 49 rank-deficient;
+        - past-race draws: 951 of 4,900 rank-deficient. Under the first rule, a past race with even one of these draws was left out of τ², which explains why no δ contrast reached 10 per-race estimates.
   - **Combination:** for the updated set U, θ̂ = θ_hist + Σ_hist (Σ_hist + Σ_race)⁻¹ (θ_race − θ_hist). This is the precision-weighted mean written without inverting Σ_race.
   - **Update summary:** reports how often each rule blocked an update.
   - **Coverage** (2024 history, before any B2 + race error): over the 24 nominated 2024 events, 29 of the 72 δ contrasts between nominated C-codes have fewer than 10 per-race estimates in the window. These are mostly contrasts with the hardest nominated code and contrasts involving C5.
 
-**Synthetic recovery check of B2 + race.** Criteria (a)–(c) and the design are in `config/model.toml`, `[race_update_check]`, approved before the run. The check is `synthetic/b2race_recovery.py`; `tests/test_b2race_recovery.py` runs the same assertions on 3 seeds.
+**Synthetic recovery check of B2 + race.** Criteria (a)–(c) and the design are in `config/model.toml`, `[race_update_check]`, approved before the first run. The check is `synthetic/b2race_recovery.py`; `tests/test_b2race_recovery.py` runs the same assertions on 3 seeds.
 - **Design:** E1 design (41 races, races 1–20 history only, noise 0.39 s), with per-race shifts N(0, SD): δ 0.15 s, d 0.01 s/lap, g 0.012 s/lap. 10 seeds, `[race_update]` settings.
-- **Result:** passed.
-  - **(a) Updated parameters are closer to each race's truth than the history values.** Mean absolute error, history → updated:
+- **Result:** passed under both rules. "First" is the whole-fit rule, "per-parameter" the current rule (above).
+  - **(a) Updated parameters are closer to each race's truth than the history values.** Mean absolute error, history → updated (number of updated origin-parameters):
 
-    | Parameter | History | Updated | Updated origin-parameters |
-    |---|---|---|---|
-    | δ contrasts | 0.186 s | 0.059 s | 7,382 |
-    | d | 0.0080 s/lap | 0.0037 s/lap | 11,073 |
-    | g | 0.0093 s/lap | 0.0019 s/lap | 3,691 |
+    | Parameter | First | Per-parameter |
+    |---|---|---|
+    | δ contrasts | 0.186 → 0.059 s (7,382) | 0.187 → 0.061 s (7,987) |
+    | d | 0.0080 → 0.0037 s/lap (11,073) | 0.0080 → 0.0041 s/lap (14,350) |
+    | g | 0.0093 → 0.0019 s/lap (3,691) | 0.0093 → 0.0024 s/lap (4,880) |
 
-  - **(b) MAE ratio with shifts:** B2 + race / B2 is 0.899, 0.892 and 0.886 at h = 5, 10 and 15 (limit 1.00).
-  - **(c) MAE ratio without shifts:** 1.0000, 1.0001 and 1.0001 (limit 1.01).
+  - **(b) MAE ratio with shifts** (B2 + race / B2 at h = 5, 10, 15; limit 1.00): first 0.899, 0.892, 0.886; per-parameter 0.889, 0.878, 0.868.
+  - **(c) MAE ratio without shifts** (limit 1.01): first 1.0000, 1.0001, 1.0001; per-parameter 1.0000, 1.0002, 1.0002.
 - **Recorded, not asserted:**
-  - **τ² recovery:** at the first scored window, the mean estimated τ² is close to the true variance with shifts (g 1.51·10⁻⁴ against 1.44·10⁻⁴; d 0.85–1.02·10⁻⁴ against 1.00·10⁻⁴; δ contrasts 4.7–5.5·10⁻² against 4.8·10⁻²).
-  - **Without shifts (true τ² = 0):** the floored estimate is positive by chance in part of the windows. Parameters then update at some origins and move away from the truth (δ 0.0065 → 0.0103 s, d 0.0004 → 0.0006 s/lap, g 0.00015 → 0.00017 s/lap); MAE is unchanged to four digits.
-  - **Update rate by origin start lap** (with shifts): 0 at laps 1–15, 0.18 at 16–30, 0.91 at 31–45, and 1.00 later. Blocked updates, by parameter:
+  - **τ² recovery:** at the first scored window, the mean estimated τ² is close to the true variance with shifts (g 1.51·10⁻⁴ against 1.44·10⁻⁴; d 0.85–1.02·10⁻⁴ against 1.00·10⁻⁴; δ contrasts 4.7–5.5·10⁻² against 4.8·10⁻²). The past-race fits are all full rank here, so τ² is the same under both rules.
+  - **Without shifts (true τ² = 0):** the floored estimate is positive by chance in part of the windows. Parameters then update at some origins and move away from the truth (per-parameter: δ 0.0066 → 0.0103 s, d 0.0004 → 0.0006 s/lap, g 0.00015 → 0.00016 s/lap), and MAE is unchanged to four digits.
+  - **Update rate by origin start lap, with shifts** (laps 1–15 / 16–30 / 31–45 / later):
 
-    | Parameter | Current-race fit rank-deficient | A bootstrap draw rank-deficient | Fewer than 3 informative drivers |
-    |---|---|---|---|
-    | δ | 2,224 | 3,553 | 1,003 |
-    | d | 3,336 | 6,803 | 31 |
-    | g | 1,112 | 2,273 | 5 |
+    | Parameter | First rule | Per-parameter rule |
+    |---|---|---|
+    | δ, d and g (the same under the first rule) | 0 / 0.18 / 0.91 / 1.00 | — |
+    | δ | — | 0 / 0.27 / 0.94 / 1.00 |
+    | d | — | 0.001 / 0.51 / 0.99 / 1.00 |
+    | g | — | 0.001 / 0.54 / 1.00 / 1.00 |
 
-  - **Fits by outcome:**
+  - **Blocked updates, with shifts:**
+
+    | Parameter | First rule: current fit rank-deficient / a draw rank-deficient / drivers | Per-parameter rule: not estimable / not estimable in a draw / drivers / a draw not converged |
+    |---|---|---|
+    | δ | 2,224 / 3,553 / 1,003 | 2,032 / 2,996 / 1,144 / 3 |
+    | d | 3,336 / 6,803 / 31 | 2,232 / 4,538 / 74 / 49 |
+    | g | 1,112 / 2,273 / 5 | 744 / 1,255 / 190 / 12 |
+
+  - **Fits by outcome, per-parameter run:**
 
     | Fits | With shifts | Without shifts |
     |---|---|---|
-    | Current-race fits rank-deficient | 1,112 of 7,081 | 1,112 of 7,081 |
-    | Current-race bootstrap draws rank-deficient | 42,979 of 596,900 | 34,507 of 508,100 |
-    | Current-race bootstrap draws not converged | 7 | 6 |
-    | Past-race fits, all full rank and converged | 400 | 400 |
+    | Current-race fits rank-deficient (reduced fit) | 1,112 of 7,081 | 1,112 of 7,081 |
+    | Current-race bootstrap draws rank-deficient | 79,769 of 633,700 | 62,200 of 535,800 |
+    | Current-race bootstrap draws not converged | 17 | 13 |
+    | Past-race fits, all full rank | 400 | 400 |
     | Past-race draws rank-deficient | 1 of 40,000 | 1 of 40,000 |
+
+    The first run had 7 and 6 unconverged draws.
 
 ### D19 Δ_NI re-check (makes D9 operational)
 - **Pair and timing:** B2 against B1 on the common scored set, before any D9 verdict.

@@ -17,8 +17,10 @@ from f1_strategy.forecast.b2race import (
     Fit,
     RaceUpdateConfig,
     combine,
+    estimable,
     huber_fit,
     informative_drivers,
+    quantity,
     real_race_laps,
     tau2_moments,
 )
@@ -93,17 +95,25 @@ def _fit(laps):
                      laps["lap_duration"].astype(float), 6, 1.345)  # fmt: skip
 
 
-def test_first_stints_alone_are_rank_deficient_and_yield_no_estimate():
+def test_first_stints_alone_estimate_only_what_the_design_identifies():
     """In first stints tyre age and race lap rise together, so d and g are collinear within
-    each driver: the rank check refuses the fit (D18 note). A later stint at a different
-    age-lap offset makes the design full rank."""
+    each driver. The rank-deficient fit uses a reduced full-rank parameterisation: d and g
+    are not estimable, d - g is, and on noise-free data it is exact (D18 note, decision 4
+    per parameter). A later stint at a different age-lap offset makes the design full rank."""
+    d_true, g_true = 0.05, 0.06
+    first = [(d, 1, n, "C2", n + 1, 90 + d + d_true * (n + 1 - 6) - g_true * n)
+             for d in range(4) for n in range(6, 15)]  # fmt: skip
+    fit = _fit(_laps(first))
+    assert isinstance(fit, Fit) and not fit.full_rank
+    v_d, v_g = quantity(fit.codes, "d", "C2"), quantity(fit.codes, "g")
+    assert not estimable(fit, v_d) and not estimable(fit, v_g)
+    assert estimable(fit, v_d - v_g)
+    assert (v_d - v_g) @ fit.coef == pytest.approx(d_true - g_true, abs=1e-9)
     rng = np.random.default_rng(0)
-    first = [(d, 1, n, "C2", n + 1, 90 + rng.normal(0, 0.1)) for d in range(4) for n in
-             range(6, 15)]  # fmt: skip
-    assert _fit(_laps(first)) == "rank_deficient"
     second = [(0, 2, n, "C2", n - 14, 89 + rng.normal(0, 0.1)) for n in range(16, 22)]
-    fit = _fit(_laps(first + second))
-    assert isinstance(fit, Fit) and fit.coef.size == 2
+    full = _fit(_laps(first + second))
+    assert isinstance(full, Fit) and full.full_rank
+    assert estimable(full, v_d) and estimable(full, v_g)
 
 
 def test_a_fit_that_does_not_converge_yields_no_estimate(monkeypatch):
@@ -155,7 +165,7 @@ def test_updates_fire_keep_the_scored_rows_and_report_every_blocking_rule():
     assert np.array_equal(np.isfinite(out["B2"]), np.isfinite(out["B2_race"]))
     statuses = [s for u in race.updates for s in u["status"].values()]
     assert set(statuses) <= {*RULES, "updated"}
-    assert "updated" in statuses and "rank_deficient" in statuses
+    assert "updated" in statuses and "not_estimable" in statuses
     assert {o for (_, o) in race.fit_log} <= {"ok", "rank_deficient", "not_converged"}
     changed = np.isfinite(out["B2"]) & (out["B2"] != out["B2_race"])
     assert changed.any()

@@ -7,16 +7,20 @@ driver's clean laps of the current race known at t0 at race lap >= 6, read throu
 its lowest C-code (the anchor), d_c and g.
 
 Every fit (the current-race fit, each bootstrap draw, each past-race fit and its draws) runs
-B2's rank check before IRLS; a rank-deficient fit, or one that does not converge, yields no
-estimate (D18 implementation note). Nothing is updated if the current-race fit fails or
-any of its bootstrap draws fails; a past race with a failed fit or draw is left out of tau^2.
-Otherwise a quantity is updated only if
+B2's rank check first. A rank-deficient fit is fitted on a reduced full-rank
+parameterisation (a basis of the row space of the within-driver design); only quantities
+that are not estimable functions of that design get no estimate from it (decision 4 per
+parameter; D18 implementation note). A fit not converged after ``MAX_ITER`` yields no
+estimate at all. A quantity is updated only if
 
-1. at least ``min_drivers`` informative drivers contribute (D18 note);
-2. its history value exists;
-3. its between-race variance tau^2 comes from at least ``min_tau2_races`` per-race
-   estimates in the training window (method of moments, D3), and
-4. tau^2 > 0.
+1. it is estimable in the current-race fit;
+2. at least ``min_drivers`` informative drivers contribute (D18 note);
+3. its history value exists;
+4. its between-race variance tau^2 comes from at least ``min_tau2_races`` per-race
+   estimates in the training window (method of moments, D3; a past race counts only if
+   the quantity is estimable in its fit and in all its draws, all converged);
+5. tau^2 > 0, and
+6. it is estimable in every draw of the current-race bootstrap, all converged.
 
 The updated set U is combined with the history values (B2 in that race, with the prior for
 unsupported compounds) as ``theta_hist + S_hist (S_hist + S_race)^-1 (theta_race -
@@ -53,14 +57,13 @@ RACE_COLUMNS = (
 )  # fmt: skip
 # The Huber IRLS with the scale re-estimated every iteration (D4) converges linearly, at
 # times very slowly, on small current-race and bootstrap samples (synthetic cases needed
-# about 300 and about 1,500 iterations), and a rank-deficient draw was seen to cycle. Fits are
-# rank-checked first; a fit still not converged after MAX_ITER yields no estimate. A fit that
-# converges within B2's 100 iterations is unchanged.
+# about 300 and about 1,500 iterations), and a rank-deficient draw was seen to cycle. A fit
+# still not converged after MAX_ITER yields no estimate. A fit that converges within B2's
+# 100 iterations is unchanged.
 MAX_ITER = 10_000
-FAILURES = ("rank_deficient", "not_converged")
 RULES = (
-    *FAILURES, "drivers", "no_history_value", "tau2_races", "tau2_zero",
-    "bootstrap_rank_deficient", "bootstrap_not_converged",
+    "not_converged", "not_estimable", "drivers", "no_history_value", "tau2_races",
+    "tau2_zero", "bootstrap_not_converged", "bootstrap_not_estimable",
 )  # fmt: skip
 # Reader of the current race: (session_key, t0, lap_start) -> RACE_COLUMNS arrays of the clean
 # laps of every driver known at t0 at race lap >= the first training lap.
@@ -124,38 +127,59 @@ def _centred(x: np.ndarray, idx: np.ndarray, n: int) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Fit:
-    """Huber fit of the B2 form on one race (full rank, converged)."""
+    """Converged Huber fit of the B2 form on one race. ``proj`` projects onto the row space
+    of the within-driver design (the identity at full rank): a quantity v is estimable iff
+    proj @ v == v, and its estimate is v @ coef."""
 
     codes: tuple[str, ...]
     coef: np.ndarray
+    proj: np.ndarray
+
+    @property
+    def full_rank(self) -> bool:
+        return bool(np.allclose(self.proj, np.eye(self.proj.shape[0])))
 
 
 def huber_fit(group, compound, age, lap, y, ref: int, k: float, codes=None) -> Fit | str:
-    """The B2 Huber IRLS (b2.fit_history) with its rank check first. Returns the fit, or the
-    reason it yields no estimate: ``"rank_deficient"`` or ``"not_converged"`` (after
-    ``MAX_ITER`` iterations)."""
+    """The B2 Huber IRLS (b2.fit_history) after B2's rank check. A rank-deficient design is
+    fitted on a reduced full-rank parameterisation, its columns a basis of the row space of
+    the within-driver design, so estimable functions are fitted as such. Returns the fit,
+    or ``"not_converged"`` (after ``MAX_ITER`` iterations)."""
     codes = codes or _codes(compound)
     x = design(np.asarray(compound, dtype=str), age, lap, codes, ref)
     _, idx = np.unique(group, return_inverse=True)
     n = int(idx.max()) + 1
-    if np.linalg.matrix_rank(_centred(x, idx, n)) < x.shape[1]:
-        return "rank_deficient"
+    xc = _centred(x, idx, n)
+    p = x.shape[1]
+    rank = np.linalg.matrix_rank(xc)
+    if rank == p:
+        basis, z = None, x
+    else:
+        basis = np.linalg.svd(xc, full_matrices=False)[2][:rank].T  # p x rank
+        z = x @ basis
+    proj = np.eye(p) if basis is None else basis @ basis.T
+    if rank == 0:
+        return Fit(codes, np.zeros(p), proj)
     w = np.ones(y.size)
-    coef, mu = _weighted_within(x, y, w, idx, n)
+    beta, mu = _weighted_within(z, y, w, idx, n)
     for _ in range(MAX_ITER):
-        r = y - x @ coef - mu[idx]
+        r = y - z @ beta - mu[idx]
         scale = robust_sd(r)
         if scale == 0:
             break
         w = np.minimum(1.0, k * scale / np.maximum(np.abs(r), 1e-300))
-        new, mu = _weighted_within(x, y, w, idx, n)
-        done = np.max(np.abs(new - coef)) < TOL
-        coef = new
+        new, mu = _weighted_within(z, y, w, idx, n)
+        done = np.max(np.abs(new - beta)) < TOL
+        beta = new
         if done:
             break
     else:
         return "not_converged"
-    return Fit(codes, coef)
+    return Fit(codes, beta if basis is None else basis @ beta, proj)
+
+
+def estimable(fit: Fit, v: np.ndarray) -> bool:
+    return bool(np.linalg.norm(fit.proj @ v - v) <= 1e-8 * max(1.0, np.linalg.norm(v)))
 
 
 def quantity(codes: tuple[str, ...], kind: str, code: str | None = None, anchor=None):
@@ -179,7 +203,7 @@ def quantity(codes: tuple[str, ...], kind: str, code: str | None = None, anchor=
 
 def block_bootstrap(laps: Mapping[str, np.ndarray], ref, k, b: int, seed: int) -> list:
     """Driver-block bootstrap: drivers drawn with replacement, each draw a distinct group and
-    fitted with the full-sample C-codes (a draw missing one is rank-deficient)."""
+    fitted with the full-sample C-codes (a draw missing one cannot estimate its quantities)."""
     rng = np.random.default_rng(seed)
     drivers = np.unique(laps["driver_number"].astype(int))
     rows = {d: np.flatnonzero(laps["driver_number"].astype(int) == d) for d in drivers}
@@ -239,10 +263,10 @@ def informative_drivers(laps: Mapping[str, np.ndarray], kind: str, code=None) ->
 @dataclass(frozen=True)
 class PastRace:
     fit: Fit | str
-    draws: list  # Fit or failure reason per draw
+    draws: list  # Fit or "not_converged" per draw
 
     @property
-    def usable(self) -> bool:
+    def converged(self) -> bool:
         return isinstance(self.fit, Fit) and all(isinstance(d, Fit) for d in self.draws)
 
 
@@ -255,7 +279,8 @@ class B2RaceFit:
 class B2Race:
     """B2 + race (D12, D18). ``updates`` collects, per origin, the status of every quantity
     (``"updated"`` or the first rule that blocked it, ``RULES``); ``fit_log`` counts every
-    fit by role (current, current_draw, past, past_draw) and outcome (ok or a failure)."""
+    fit by role (current, current_draw, past, past_draw) and outcome (ok, rank_deficient:
+    fitted on the reduced parameterisation, or not_converged)."""
 
     name = "B2_race"
     uses_history = True
@@ -276,7 +301,8 @@ class B2Race:
 
     def _log(self, role: str, fits) -> None:
         for f in fits:
-            key = (role, "ok" if isinstance(f, Fit) else f)
+            outcome = f if not isinstance(f, Fit) else "ok" if f.full_rank else "rank_deficient"
+            key = (role, outcome)
             self.fit_log[key] = self.fit_log.get(key, 0) + 1
 
     def fit(self, history: History | None) -> B2RaceFit | None:
@@ -309,10 +335,10 @@ class B2Race:
         """(number of per-race estimates, tau^2) of a quantity over the training window."""
         est, var = [], []
         for p in past:
-            if not p.usable:  # a rank-deficient or unconverged fit or draw: left out
+            if not p.converged:  # a fit or draw without any estimate: left out
                 continue
             v = quantity(p.fit.codes, kind, code, anchor)
-            if v is None:
+            if v is None or not all(estimable(f, v) for f in (p.fit, *p.draws)):
                 continue
             est.append(float(v @ p.fit.coef))
             var.append(float(np.var([v @ d.coef for d in p.draws], ddof=1)))
@@ -332,13 +358,15 @@ class B2Race:
         keys = [f"{kind}:{c}" if c else "g" for kind, c in cands]
         point = _fit_laps(laps, ref, k)
         self._log("current", [point])
-        if not isinstance(point, Fit):  # no update at all: the forecast is B2's
+        if not isinstance(point, Fit):  # not converged: no update, the forecast is B2's
             return used, dict.fromkeys(keys, point), {}
         status, keep = {}, []
         for (kind, c), key in zip(cands, keys, strict=True):
             v = quantity(codes, kind, c, anchor)
             hist_ok = kind == "g" or (c in used.d and (kind == "d" or anchor in used.d))
-            if informative_drivers(laps, kind, c) < self.cfg.min_drivers:
+            if not estimable(point, v):
+                status[key] = "not_estimable"
+            elif informative_drivers(laps, kind, c) < self.cfg.min_drivers:
                 status[key] = "drivers"
             elif not hist_ok:
                 status[key] = "no_history_value"
@@ -354,13 +382,18 @@ class B2Race:
             return used, status, {}
         draws = block_bootstrap(laps, ref, k, self.cfg.bootstrap_samples, self.cfg.bootstrap_seed)
         self._log("current_draw", draws)
-        failed = [d for d in draws if not isinstance(d, Fit)]
-        if failed:  # decision 4: not estimable in a draw, so not updated
-            reason = "rank_deficient" if "rank_deficient" in failed else "not_converged"
+        if any(not isinstance(d, Fit) for d in draws):  # a draw without any estimate
             for key, *_ in keep:
-                status[key] = f"bootstrap_{reason}"
+                status[key] = "bootstrap_not_converged"
             return used, status, {}
-        final = keep
+        final = []
+        for item in keep:  # decision 4, per parameter
+            if all(estimable(d, item[3]) for d in draws):
+                final.append(item)
+            else:
+                status[item[0]] = "bootstrap_not_estimable"
+        if not final:
+            return used, status, {}
 
         def hist(kind, c):
             if kind == "g":
