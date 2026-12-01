@@ -1,6 +1,6 @@
-"""Walk-forward harness and B0 (M5) on the development database: execution, determinism,
-L2 (forecasts unchanged when future records change) and L7 (history holds only earlier
-races).
+"""Walk-forward harness with B0, B1 and B2 (M5) on the development database: execution,
+determinism, L2 (forecasts unchanged when future records change) and L7 (history holds only
+earlier races).
 
 Execution and leakage only. These tests never read targets or outcomes and compute no
 error, MAE or coverage on real data (that happens only in the first real 2024 evaluation
@@ -12,7 +12,9 @@ from scramble import scrambled_copy
 from test_dev_data import DB, DB_DIR, DEV, _has_m3
 
 from f1_strategy.data.access import Access
-from f1_strategy.forecast import harness, origins, scoring
+from f1_strategy.forecast import harness, origins, scoring, support
+from f1_strategy.forecast.b1 import B1
+from f1_strategy.forecast.b2 import B2
 from f1_strategy.forecast.baselines import B0
 from f1_strategy.forecast.information import AsOf
 
@@ -23,6 +25,10 @@ pytestmark = [
 # L2 cuts: an origin's t0 in Austria 2023 (deletions), Melbourne 2023 (superseded empty
 # stint on the same out-lap) and Qatar 2024 (late in the season).
 L2_CUTS = [(9118, 44, 3), (7787, 20, 3), (9655, 81, 2)]
+MODELS = ("B0", "B1", "B2")
+# Melbourne 2023 is race 3: B1 and B2 have fewer than 3 training races (no supported C-code)
+# and no forecast before the cut, so that cut tests B0 only.
+NO_FORECAST_BEFORE = {(7787, 20, 3): {"B1", "B2"}}
 
 
 def _frame():
@@ -39,10 +45,11 @@ def _run(db_dir, frame):
     try:
         info = AsOf(acc)
         table = origins.origin_table(info, frame, cfg)
+        noms = support.nominations(info)
         return harness.run(
             table,
             harness.real_history_at(info, cfg.first_training_race_lap),
-            [B0()],
+            [B0(), B1(nominations=noms), B2(nominations=noms)],
             cfg.max_stint_lap,
         )
     finally:
@@ -68,7 +75,7 @@ def test_harness_is_deterministic(full):
     frame, grid, out = full
     grid2, out2 = _run(DB_DIR, frame)
     assert all(np.array_equal(grid[c], grid2[c]) for c in grid)
-    assert np.array_equal(out["B0"], out2["B0"], equal_nan=True)
+    assert all(np.array_equal(out[m], out2[m], equal_nan=True) for m in MODELS)
 
 
 @pytest.mark.parametrize("cut", L2_CUTS)
@@ -82,8 +89,11 @@ def test_l2_forecasts_ignore_records_known_after_t0(full, tmp_path, cut):
     scrambled = scrambled_copy(DB, tmp_path / "scrambled", t).parent
     _, other = _run(scrambled, frame)
     before = np.array([t0 <= t for t0 in grid["t0"]])
-    assert np.array_equal(out["B0"][before], other["B0"][before], equal_nan=True)
-    assert not np.array_equal(out["B0"][~before], other["B0"][~before], equal_nan=True)
+    for m in MODELS:
+        has = np.isfinite(out[m][before]).any()
+        assert has != (m in NO_FORECAST_BEFORE.get(cut, set())), m  # the check is not vacuous
+        assert np.array_equal(out[m][before], other[m][before], equal_nan=True), m
+        assert not np.array_equal(out[m][~before], other[m][~before], equal_nan=True), m
 
 
 def test_l7_history_holds_only_earlier_dry_races():
