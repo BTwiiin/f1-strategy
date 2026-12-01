@@ -7,13 +7,16 @@ c. the Δ_NI re-check on B2 against B1 (D19), before any other comparison;
 d. metrics per rung, separate rows and paired race-cluster differences;
 g. (S9) ``g`` per 2024 training window against the fuel reference, from the fits saved in
    stage a (no refit). Descriptive only; no action follows from it.
+r. (S8) B2 + race forecasts on the S7 grid with the per-origin update log;
+s. (S8) B2 + race on the S7 common scored set: the S7 tables, paired differences against
+   B2, B1 and B0, rows split by update and start lap, and the update summary.
 
 Each stage writes its outputs under ``reports/m5_baselines/`` and the next stage reads only
 those files (and the scoring connection), so a stage never sees a later stage's numbers.
 Scoring side: it reads targets and outcomes, so it lives outside ``forecast/`` (L11).
 Descriptive only: no keep/drop verdict is computed (M6).
 
-Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g}``.
+Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g,r,s}``.
 """
 
 import argparse
@@ -21,6 +24,7 @@ import csv
 import json
 import subprocess
 import sys
+import tomllib
 
 import numpy as np
 
@@ -29,6 +33,7 @@ from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, metrics, origins, scoring, support
 from f1_strategy.forecast.b1 import B1
 from f1_strategy.forecast.b2 import B2
+from f1_strategy.forecast.b2race import B2Race, real_race_laps
 from f1_strategy.forecast.baselines import B0
 from f1_strategy.forecast.information import AsOf
 
@@ -101,15 +106,37 @@ MODEL_PATHS = ("src/f1_strategy/forecast", "src/f1_strategy/data", "src/f1_strat
                "config")  # fmt: skip
 
 
+# Added after stage a for B2 + race (S8) and allowed to differ from stage a's commit: they
+# do not enter B0, B1, B2 or the metrics.
+B2RACE_PATHS = {"src/f1_strategy/forecast/b2race.py"}
+B2RACE_CONFIG_SECTIONS = {"race_update_check"}
+
+
+def _changed_since(base: str) -> list[str]:
+    """Model, data, metric and config paths changed since ``base``, apart from the B2 + race
+    module and config sections that only B2 + race reads."""
+    changed = set(_git("diff", "--name-only", base, "--", *MODEL_PATHS).split()) - B2RACE_PATHS
+    toml = "config/model.toml"
+    if toml in changed:
+        old = tomllib.loads(_git("show", f"{base}:{toml}"))
+        new = tomllib.loads((REPO / toml).read_text())
+        if {k: v for k, v in old.items() if k not in B2RACE_CONFIG_SECTIONS} == {
+            k: v for k, v in new.items() if k not in B2RACE_CONFIG_SECTIONS
+        }:
+            changed.discard(toml)
+    return sorted(changed)
+
+
 def _check_head(stage: str) -> dict:
-    """Stage a needs a clean tracked tree. Later stages may run on a later commit only if
-    the model, data, metric and config code are unchanged since stage a's commit."""
+    """Stages a, r and s need a clean tracked tree. Stages after a may run on a later commit
+    only if the model, data, metric and config code are unchanged since stage a's commit,
+    apart from the B2 + race additions."""
     prov = provenance()
-    if stage == "a" and not prov["tracked_tree_clean"]:
-        raise SystemExit("stage a needs a clean tracked tree")
+    if stage in ("a", "r", "s") and not prov["tracked_tree_clean"]:
+        raise SystemExit(f"stage {stage} needs a clean tracked tree")
     if stage != "a":
         base = _load("stage_a.json")["provenance"]["head"]
-        changed = _git("diff", "--name-only", base, "--", *MODEL_PATHS)
+        changed = _changed_since(base)
         if changed or _git("status", "--porcelain", "--untracked-files=no", "--", *MODEL_PATHS):
             raise SystemExit(f"model, metric or config code changed since {base[:7]}: {changed}")
     return prov
@@ -345,9 +372,9 @@ def stage_c() -> None:
 # --- d. metrics -----------------------------------------------------------------------------
 
 
-def _pooled_rows(s, mask, mc) -> dict:
+def _pooled_rows(s, mask, mc, models=MODELS) -> dict:
     res = {"origins": int(np.unique(s["origin"][mask]).size), "laps": int(mask.sum())}
-    for m in MODELS:
+    for m in models:
         e = (s[m] - s["observed"])[mask]
         sl = s["stint_lap"][mask]
         res[m] = {}
@@ -372,6 +399,57 @@ def _summary(err: np.ndarray, race: np.ndarray, mc) -> dict:
     }  # fmt: skip
 
 
+def _model_metrics(s, m: str, mc) -> dict:
+    """Every per-model table of the report (D17) for model ``m`` on the scored rows ``s``."""
+    sl, obs, race = s["stint_lap"], s["observed"], s["race"]
+    race_of = {o: r for o, r in zip(s["origin"], race, strict=True)}
+    e = s[m] - obs
+    r = {"pooled": {}, "origin_weighted_mae": {}}
+    for h in mc.horizons:
+        mae, rmse, n = metrics.pooled(e, sl, h)
+        k = sl <= h
+        est, lo, hi, sd = metrics.race_cluster_mae(
+            np.abs(e[k]), race[k], mc.bootstrap_samples, mc.bootstrap_seed, mc.ci_level
+        )
+        r["pooled"][h] = {"mae": mae, "mae_lower": lo, "mae_upper": hi, "mae_sd": sd,
+                          "rmse": rmse, "n": n}  # fmt: skip
+        r["origin_weighted_mae"][h] = metrics.origin_weighted_mae(e, s["origin"], sl, h)
+    bl = metrics.by_stint_lap(e, sl, mc.max_stint_lap)
+    r["by_stint_lap"] = {int(j): {"n": int(n), "mae": float(a), "rmse": float(b)}
+                         for j, n, a, b in zip(bl["stint_lap"], bl["n"], bl["mae"],
+                                               bl["rmse"], strict=True)}  # fmt: skip
+    ps = metrics.post_stop_error(
+        s[m], obs, s["origin"], sl,
+        mc.post_stop_laps, mc.post_stop_min_laps, mc.post_stop_max_stint_lap,
+    )  # fmt: skip
+    r["post_stop"] = _summary(ps["error"], np.array([race_of[o] for o in ps["origin"]]), mc)
+    dg = metrics.degradation_error(s[m], obs, s["origin"], sl, mc.slope_min_laps)
+    r["degradation_slope"] = _summary(dg["error"], np.array([race_of[o] for o in dg["origin"]]), mc)
+    r["censoring"] = {
+        h: metrics.censoring_diagnostic(
+            e, s["origin"], sl, s["end_type"], s[f"reached_{h}"], h, mc.censoring_window
+        )
+        for h in mc.horizons
+    }
+    return r
+
+
+def _signed_by_race(err: np.ndarray, race: np.ndarray) -> dict:
+    """Distribution of the per-race mean signed error."""
+    races = np.unique(race)
+    per_race = np.array([np.mean(err[race == r]) for r in races])
+    return {
+        "per_race": {int(r): float(v) for r, v in zip(races, per_race, strict=True)},
+        "quantiles": {
+            q: float(np.quantile(per_race, q)) for q in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
+        },  # fmt: skip
+        "mean_of_race_means": float(per_race.mean()),
+        "sd_of_race_means": float(per_race.std(ddof=1)),
+        "races_negative": int((per_race < 0).sum()),
+        "races": int(races.size),
+    }
+
+
 def stage_d() -> None:
     _check_head("d")
     stage_b = _load("stage_b.json")
@@ -380,41 +458,10 @@ def stage_d() -> None:
     mc = metrics.MetricsConfig.from_config()
     sl, obs, race = s["stint_lap"], s["observed"], s["race"]
     err = {m: s[m] - obs for m in MODELS}
-    race_of = {o: r for o, r in zip(s["origin"], race, strict=True)}
     res: dict = {"models": {}, "paired": {}, "rows": {}}
 
     for m in MODELS:
-        e = err[m]
-        r = {"pooled": {}, "origin_weighted_mae": {}}
-        for h in mc.horizons:
-            mae, rmse, n = metrics.pooled(e, sl, h)
-            k = sl <= h
-            est, lo, hi, sd = metrics.race_cluster_mae(
-                np.abs(e[k]), race[k], mc.bootstrap_samples, mc.bootstrap_seed, mc.ci_level
-            )
-            r["pooled"][h] = {"mae": mae, "mae_lower": lo, "mae_upper": hi, "mae_sd": sd,
-                              "rmse": rmse, "n": n}  # fmt: skip
-            r["origin_weighted_mae"][h] = metrics.origin_weighted_mae(e, s["origin"], sl, h)
-        bl = metrics.by_stint_lap(e, sl, mc.max_stint_lap)
-        r["by_stint_lap"] = {int(j): {"n": int(n), "mae": float(a), "rmse": float(b)}
-                             for j, n, a, b in zip(bl["stint_lap"], bl["n"], bl["mae"],
-                                                   bl["rmse"], strict=True)}  # fmt: skip
-        ps = metrics.post_stop_error(
-            s[m], obs, s["origin"], sl,
-            mc.post_stop_laps, mc.post_stop_min_laps, mc.post_stop_max_stint_lap,
-        )  # fmt: skip
-        r["post_stop"] = _summary(ps["error"], np.array([race_of[o] for o in ps["origin"]]), mc)
-        dg = metrics.degradation_error(s[m], obs, s["origin"], sl, mc.slope_min_laps)
-        r["degradation_slope"] = _summary(
-            dg["error"], np.array([race_of[o] for o in dg["origin"]]), mc
-        )
-        r["censoring"] = {
-            h: metrics.censoring_diagnostic(
-                e, s["origin"], sl, s["end_type"], s[f"reached_{h}"], h, mc.censoring_window
-            )
-            for h in mc.horizons
-        }
-        res["models"][m] = r
+        res["models"][m] = _model_metrics(s, m, mc)
 
     for a, b in PAIRS:
         res["paired"][f"{a}-{b}"] = {
@@ -445,18 +492,7 @@ def stage_d() -> None:
     res["signed_by_stint_lap"] = {
         m: {int(j): float(np.mean(err[m][sl == j])) for j in np.unique(sl)} for m in MODELS
     }
-    races = np.unique(race)
-    per_race = np.array([np.mean(err["B2"][race == r]) for r in races])
-    res["b2_signed_by_race"] = {
-        "per_race": {int(r): float(v) for r, v in zip(races, per_race, strict=True)},
-        "quantiles": {
-            q: float(np.quantile(per_race, q)) for q in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
-        },  # fmt: skip
-        "mean_of_race_means": float(per_race.mean()),
-        "sd_of_race_means": float(per_race.std(ddof=1)),
-        "races_negative": int((per_race < 0).sum()),
-        "races": int(races.size),
-    }
+    res["b2_signed_by_race"] = _signed_by_race(err["B2"], race)
     res["provenance"] = _load("stage_a.json")["provenance"]
     res["report_provenance"] = provenance()
     res["metrics_config"] = mc.__dict__
@@ -534,6 +570,208 @@ def stage_g() -> None:
     _dump("results.json", res)
     _write_report(res)
     print(f"stage g: {len(windows)} windows, report updated")
+
+
+# --- r, s. B2 + race on the S7 grid and scored set (S8) ------------------------------------
+
+B2RACE = "B2_race"
+B2RACE_FORECASTS = OUT / "b2race_forecasts_2024.csv"
+START_BANDS = ((1, 15), (16, 30), (31, 45), (46, 10**6))
+KINDS = ("delta", "d", "g")
+
+
+def _band(lap_start: int) -> str:
+    for a, b in START_BANDS:
+        if a <= lap_start <= b:
+            return f"{a}-{b}" if b < 10**6 else f"{a}+"
+    raise ValueError(lap_start)
+
+
+def stage_r() -> None:
+    """a. B2 + race forecasts for every 2024 eligible origin (the S7 grid) and the per-origin
+    update log. Where nothing is updated, B2 + race must equal S7's B2 bit for bit."""
+    prov = _check_head("r")
+    cfg = origins.OriginConfig.from_config()
+    acc_s = _access()
+    try:
+        frame = scoring.origin_frame(acc_s)  # origin keys and t0 only
+    finally:
+        acc_s.close()
+    frame = {c: v[frame["season"].astype(int) == SEASON] for c, v in frame.items()}
+    acc = _access()
+    try:
+        info = AsOf(acc)
+        table = origins.origin_table(info, frame, cfg)
+        model = B2Race(
+            real_race_laps(info, cfg.first_training_race_lap),
+            nominations=support.nominations(info),
+        )
+        history_at = harness.real_history_at(info, cfg.first_training_race_lap)
+        grid, out = harness.run(table, history_at, [model], cfg.max_stint_lap)
+    finally:
+        acc.close()
+    log = {tuple(int(u[c]) for c in KEY): u for u in model.updates}
+    sel = grid["eligible"].astype(bool)
+    s7 = _read_forecasts()
+    s7_b2 = {
+        (*k, j): v
+        for *k, j, v in zip(*(s7[c] for c in KEY), s7["stint_lap"], s7["B2"], strict=True)
+    }
+    mismatch = []
+    with B2RACE_FORECASTS.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([*KEY, "stint_lap", "lap_start", "any_update", B2RACE])
+        for k in np.flatnonzero(sel):
+            key = tuple(int(grid[c][k]) for c in KEY)
+            updated = "updated" in log[key]["status"].values()
+            v = float(out[B2RACE][k])
+            if not updated and v != s7_b2[(*key, int(grid["stint_lap"][k]))]:
+                mismatch.append(key)
+            w.writerow([*key, int(grid["stint_lap"][k]), int(grid["lap_start"][k]), updated,
+                        repr(v)])  # fmt: skip
+    _dump(
+        "b2race_updates_2024.json",
+        {
+            "origins": [
+                {"key": list(k), "lap_start": int(u["lap_start"]), "status": u["status"],
+                 "values": u["values"]}
+                for k, u in log.items()
+            ],
+            "fits": {f"{r}:{o}": n for (r, o), n in sorted(model.fit_log.items())},
+        },
+    )  # fmt: skip
+    _dump(
+        "stage_r.json",
+        {
+            "provenance": prov,
+            "grid_rows": int(sel.sum()),
+            "origins": len(log),
+            "finite_rows": int(np.isfinite(out[B2RACE][sel]).sum()),
+            "no_update_rows_differing_from_s7_b2": len(mismatch),
+        },
+    )
+    if mismatch:
+        raise SystemExit(f"B2 + race differs from S7's B2 without an update: {mismatch[:5]}")
+    print(f"stage r: {int(sel.sum())} grid rows, {len(log)} origins")
+
+
+def _update_summary(log: list[dict]) -> dict:
+    """f. Rates by parameter kind and start-lap band, and blocking reasons."""
+    out: dict = {"origins": len(log)}
+    out["origins_any_update"] = sum("updated" in o["status"].values() for o in log)
+    out["origins_without_current_race_laps"] = sum(not o["status"] for o in log)
+    for kind in KINDS:
+        stat = [(o, s) for o in log for key, s in o["status"].items() if key.split(":")[0] == kind]
+        reasons: dict[str, int] = {}
+        for _, s in stat:
+            reasons[s] = reasons.get(s, 0) + 1
+        out[kind] = {
+            "parameters": len(stat),
+            "updated": reasons.get("updated", 0),
+            "origins_with_update": len({id(o) for o, s in stat if s == "updated"}),
+            "reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])),
+        }
+    bands: dict = {}
+    for o in log:
+        b = bands.setdefault(
+            _band(o["lap_start"]), {"origins": 0, "any": 0, **dict.fromkeys(KINDS, 0)}
+        )
+        b["origins"] += 1
+        b["any"] += "updated" in o["status"].values()
+        for kind in KINDS:
+            b[kind] += any(
+                k.split(":")[0] == kind and s == "updated" for k, s in o["status"].items()
+            )
+    out["by_start_band"] = {f"{a}-{b}" if b < 10**6 else f"{a}+": bands.get(
+        f"{a}-{b}" if b < 10**6 else f"{a}+") for a, b in START_BANDS}  # fmt: skip
+    return out
+
+
+def stage_s() -> None:
+    """b-f. B2 + race on the S7 common scored set."""
+    prov = _check_head("s")
+    _load("stage_r.json")
+    s = _read_scored()
+    with B2RACE_FORECASTS.open() as f:
+        rows = list(csv.DictReader(f))
+    fc = {
+        (*(int(r[c]) for c in KEY), int(r["stint_lap"])): (
+            float(r[B2RACE]),
+            int(r["lap_start"]),
+            r["any_update"] == "True",
+        )
+        for r in rows
+    }
+    keys = list(zip(*(s[c] for c in KEY), s["stint_lap"], strict=True))
+    missing = [k for k in keys if k not in fc]
+    s[B2RACE] = np.array([fc[k][0] if k in fc else np.nan for k in keys])
+    s["lap_start"] = np.array([fc[k][1] if k in fc else -1 for k in keys])
+    s["any_update"] = np.array([fc[k][2] if k in fc else False for k in keys])
+    finite = np.isfinite(s[B2RACE])
+    common = {
+        "s7_target_laps": int(len(keys)),
+        "s7_origins": int(np.unique(s["origin"]).size),
+        "rows_without_b2race_grid_row": len(missing),
+        "rows_without_finite_b2race": int((~finite).sum()),
+        "unchanged": bool(finite.all() and not missing),
+    }
+    if not common["unchanged"]:
+        _dump("b2race_results.json", {"common_set": common, "provenance": prov})
+        raise SystemExit(f"the B2 + race scored set differs from S7's: {common}")
+
+    mc = metrics.MetricsConfig.from_config()
+    sl, race = s["stint_lap"], s["race"]
+    models = (*MODELS, B2RACE)
+    err = {m: s[m] - s["observed"] for m in models}
+    res: dict = {"common_set": common, "metrics": _model_metrics(s, B2RACE, mc)}
+    res["signed_by_stint_lap"] = {int(j): float(np.mean(err[B2RACE][sl == j])) for j in
+                                  np.unique(sl)}  # fmt: skip
+    res["signed_by_race"] = _signed_by_race(err[B2RACE], race)
+    res["paired"] = {
+        f"{B2RACE}-{b}": {
+            h: metrics.paired_mae_difference(
+                np.abs(err[B2RACE][sl <= h]), np.abs(err[b][sl <= h]), race[sl <= h],
+                mc.bootstrap_samples, mc.bootstrap_seed, mc.ci_level,
+            )
+            for h in mc.horizons
+        }
+        for b in ("B2", "B1", "B0")
+    }  # fmt: skip
+    groups = {
+        "all": np.ones(sl.size, dtype=bool),
+        "late_origin": s["late_origin"],
+        "not_late_origin": ~s["late_origin"],
+        "mu_fallback": s["mu_fallback"],
+        "not_mu_fallback": ~s["mu_fallback"],
+        "unsupported_compound": s["unsupported"],
+        "strategy_eligible_races": s["race_eligible"],
+        "b1_capped_laps": s["b1_capped"],
+    }
+    res["rows"] = {g: _pooled_rows(s, m, mc, models) for g, m in groups.items()}
+    res["by_end_type"] = {
+        et: _pooled_rows(s, s["end_type"] == et, mc, models) for et in scoring.END_TYPES
+    }
+    split = {"any_update": s["any_update"], "no_update": ~s["any_update"]}
+    split |= {_band(a): (s["lap_start"] >= a) & (s["lap_start"] <= b) for a, b in START_BANDS}
+    res["split_rows"] = {g: _pooled_rows(s, m, mc, models) for g, m in split.items()}
+    no_upd = ~s["any_update"]
+    res["no_update_equals_b2"] = bool(np.array_equal(s[B2RACE][no_upd], s["B2"][no_upd]))
+    log = _load("b2race_updates_2024.json")
+    res["updates_all_eligible"] = _update_summary(log["origins"])
+    scored = {tuple(int(x) for x in k[:3]) for k in keys}
+    res["updates_scored"] = _update_summary(
+        [o for o in log["origins"] if tuple(o["key"]) in scored]
+    )
+    res["fits"] = log["fits"]
+    res["provenance"] = prov
+    res["stage_r_provenance"] = _load("stage_r.json")["provenance"]
+    _dump("b2race_results.json", res)
+    allres = _load("results.json")
+    allres["b2_race"] = res
+    allres["report_provenance"] = prov
+    _dump("results.json", allres)
+    _write_report(allres)
+    print(f"stage s: {common['s7_target_laps']} laps scored, report updated")
 
 
 # --- report ---------------------------------------------------------------------------------
@@ -742,6 +980,8 @@ def render(res: dict, a: dict, g_fuel: dict | None = None) -> str:
     L += ["", f"Unsupported-compound origins in the common set: "
           f"{[tuple(o) for o in res['unsupported_origins']]}.",
           ""]  # fmt: skip
+    if "b2_race" in res:
+        L += _render_b2race(res, hs, mc)
     if g_fuel is not None:
         L += _render_g(g_fuel)
     return "\n".join(L) + "\n"
@@ -786,20 +1026,159 @@ def _render_g(g: dict) -> list[str]:
     return [*L, ""]
 
 
-def _group_table(groups: dict, hs) -> list[str]:
-    L = ["| Row | Origins | Laps | " + " | ".join(f"{m} h={h}" for m in MODELS for h in hs)
-         + " |", "|---|---|---|" + "---|" * (len(MODELS) * len(hs))]  # fmt: skip
+def _render_b2race(res: dict, hs, mc) -> list[str]:
+    r = res["b2_race"]
+    models = (*MODELS, B2RACE)
+    per = {**res["models"], B2RACE: r["metrics"]}
+    signed = {**res["signed_by_stint_lap"], B2RACE: r["signed_by_stint_lap"]}
+    c = r["common_set"]
+    L = [
+        "## S8. B2 + race: first real 2024 run",
+        "",
+        "B2 with δ contrasts, d and `g` updated by the current race's laps known at t0 (D12, "
+        "D18 and its implementation note). Descriptive only: no keep/drop verdict (M6). B0, B1 "
+        "and B2 are the S7 forecasts, unchanged; their rows are repeated for reference.",
+        "",
+        f"- Model state: `{r['stage_r_provenance']['head']}`; forecasts (stage r) and scores "
+        f"(stage s) on `{r['provenance']['head']}`, tracked tree clean: "
+        f"{r['provenance']['tracked_tree_clean']}; B0–B2, metric and config code unchanged "
+        "since the S7 model commit apart from the B2 + race additions (checked by the runner).",
+        f"- Common scored set: {c['s7_target_laps']} target laps, {c['s7_origins']} origins; "
+        f"rows without a B2 + race forecast: {c['rows_without_finite_b2race']}; unchanged from "
+        f"S7: {c['unchanged']}. Where no parameter updated, B2 + race equals B2 on every row: "
+        f"{r['no_update_equals_b2']}.",
+        "",
+        "### Pooled MAE and RMSE",
+        "",
+        "| Model | "
+        + " | ".join(f"MAE h={h} [90 %]" for h in hs)
+        + " | "
+        + " | ".join(f"RMSE h={h}" for h in hs)
+        + " |",
+        "|---|" + "---|" * (2 * len(hs)),
+    ]
+    for m in models:
+        p = per[m]["pooled"]
+        L.append(f"| {m} | " + " | ".join(
+            f"{p[h]['mae']:.3f} [{p[h]['mae_lower']:.3f}, {p[h]['mae_upper']:.3f}]" for h in hs)
+            + " | " + " | ".join(f"{p[h]['rmse']:.3f}" for h in hs) + " |")  # fmt: skip
+    L += [
+        "",
+        "### Origin-weighted MAE (secondary)",
+        "",
+        "| Model | " + " | ".join(f"h={h}" for h in hs) + " |",
+        "|---|" + "---|" * len(hs),
+    ]
+    for m in models:
+        o = per[m]["origin_weighted_mae"]
+        L.append(f"| {m} | " + " | ".join(f"{o[h]:.3f}" for h in hs) + " |")
+    L += [
+        "",
+        "### Paired race-cluster differences (MAE of B2 + race minus the other; 90 %)",
+        "",
+        "| Pair | " + " | ".join(f"h={h}" for h in hs) + " |",
+        "|---|" + "---|" * len(hs),
+    ]
+    for pair, d in r["paired"].items():
+        L.append(f"| {pair} | " + " | ".join(_ci(d[h], 4) for h in hs) + " |")
+    L += ["", "### MAE and mean signed error by stint lap", "",
+          "| Stint lap | n | " + " | ".join(f"{m} MAE" for m in models) + " | "
+          + " | ".join(f"{m} signed" for m in models) + " |",
+          "|---|---|" + "---|" * (2 * len(models))]  # fmt: skip
+    for j in per[B2RACE]["by_stint_lap"]:
+        n = per[B2RACE]["by_stint_lap"][j]["n"]
+        maes = [per[m]["by_stint_lap"][j]["mae"] for m in models]
+        sg = [signed[m][j] for m in models]
+        L.append(f"| {j} | {n} | " + " | ".join(f"{v:.3f}" for v in maes) + " | "
+                 + " | ".join(f"{v:+.3f}" for v in sg) + " |")  # fmt: skip
+    L += ["", "### Post-stop level error and degradation-slope error (per origin)", "",
+          "| Model | Post-stop n | mean [90 %] | median | mean abs | Slope n | mean [90 %] "
+          "| median | mean abs |", "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    for m in models:
+        p, g = per[m]["post_stop"], per[m]["degradation_slope"]
+        L.append(f"| {m} | {p['n']} | {_ci(p)} | {p['median']:.3f} | {p['mae']:.3f} | "
+                 f"{g['n']} | {_ci(g, 4)} | {g['median']:.4f} | {g['mae']:.4f} |")  # fmt: skip
+    rb = r["signed_by_race"]
+    q = rb["quantiles"]
+    L += [
+        "", "### Per-race mean signed B2 + race error", "",
+        f"{rb['races']} races.", "",
+        "| min | 10 % | 25 % | median | 75 % | 90 % | max | mean | SD | races < 0 |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+        "| " + " | ".join(f"{v:+.3f}" for v in q.values())
+        + f" | {rb['mean_of_race_means']:+.3f} | {rb['sd_of_race_means']:.3f} | "
+        f"{rb['races_negative']} |",
+        "",
+        "| Race | " + " | ".join(str(k) for k in rb["per_race"]) + " |",
+        "|---|" + "---|" * len(rb["per_race"]),
+        "| B2 + race | " + " | ".join(f"{v:+.3f}" for v in rb["per_race"].values()) + " |",
+        "",
+        "### Censoring diagnostic (H8, descriptive), B2 + race",
+        "",
+    ]  # fmt: skip
+    for h in hs:
+        L += [f"**h = {h}**", "", "| End type | Reached | Origins | ≤h | "
+              f"≤{mc['censoring_window']} |", "|---|---|---|---|---|"]  # fmt: skip
+        for row in per[B2RACE]["censoring"][h]:
+            reached = "yes" if row["reached"] else "no"
+            L.append(f"| {row['end_type']} | {reached} | {row['origins']} | "
+                     f"{_f(row['mae_h'])} | {_f(row['mae_window'])} |")  # fmt: skip
+        L.append("")
+    L += ["### Pooled MAE by stint end type", ""]
+    L += _group_table(r["by_end_type"], hs, models)
+    L += ["", "### Separate rows", ""]
+    L += _group_table(r["rows"], hs, models)
+    L += [
+        "",
+        "### Rows split by update and by origin start lap",
+        "",
+        "`any_update`: origins where at least one parameter updated; `no_update`: none "
+        "(B2 + race equals B2 there). Start-lap bands by the origin's first stint lap.",
+        "",
+    ]
+    L += _group_table(r["split_rows"], hs, models)
+    for title, u in (("all eligible 2024 origins", r["updates_all_eligible"]),
+                     ("origins in the common scored set", r["updates_scored"])):  # fmt: skip
+        L += ["", f"### Update summary: {title}", "",
+              f"Origins: {u['origins']}; with any update: {u['origins_any_update']}; without "
+              f"current-race laps at race lap ≥ 6: {u['origins_without_current_race_laps']}.",
+              "", "| Parameter | Parameters | Updated | Origins with update | Blocking reasons |",
+              "|---|---|---|---|---|"]  # fmt: skip
+        for kind in KINDS:
+            k = u[kind]
+            reasons = ", ".join(f"{a} {b}" for a, b in k["reasons"].items() if a != "updated")
+            L.append(f"| {kind} | {k['parameters']} | {k['updated']} | "
+                     f"{k['origins_with_update']} | {reasons} |")  # fmt: skip
+        L += ["", "| Start lap | Origins | Any update | δ | d | g |", "|---|---|---|---|---|---|"]
+        for band, b in u["by_start_band"].items():
+            if b:
+                L.append(f"| {band} | {b['origins']} | {b['any']} | {b['delta']} | {b['d']} | "
+                         f"{b['g']} |")  # fmt: skip
+    L += [
+        "",
+        "Fits by role and outcome (`rank_deficient`: fitted on the reduced "
+        "parameterisation): " + ", ".join(f"{k} {v}" for k, v in r["fits"].items()) + ".",
+        "",
+    ]
+    return L
+
+
+def _group_table(groups: dict, hs, models=MODELS) -> list[str]:
+    L = ["| Row | Origins | Laps | " + " | ".join(f"{m} h={h}" for m in models for h in hs)
+         + " |", "|---|---|---|" + "---|" * (len(models) * len(hs))]  # fmt: skip
     for g, r in groups.items():
         L.append(f"| {g} | {r['origins']} | {r['laps']} | " + " | ".join(
-            _f(r[m][h]["mae"]) for m in MODELS for h in hs) + " |")  # fmt: skip
+            _f(r[m][h]["mae"]) for m in models for h in hs) + " |")  # fmt: skip
     return L
 
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="baseline_run")
-    p.add_argument("stage", choices=["a", "b", "c", "d", "g"])
+    p.add_argument("stage", choices=["a", "b", "c", "d", "g", "r", "s"])
     stage = p.parse_args(argv).stage
-    {"a": stage_a, "b": stage_b, "c": stage_c, "d": stage_d, "g": stage_g}[stage]()
+    stages = {"a": stage_a, "b": stage_b, "c": stage_c, "d": stage_d, "g": stage_g,
+              "r": stage_r, "s": stage_s}  # fmt: skip
+    stages[stage]()
 
 
 if __name__ == "__main__":
