@@ -160,7 +160,7 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 
 Pre-registered before any real forecast error, pit-loss number or `g` value is computed. They fill definitions left open by the contract or make D9 and D12 operational; none of D1–D13 changes. All are structural. Values are in config.
 
-**Lock rule.** Once the first real 2024 forecast errors are computed, every setting that a D9 verdict depends on is frozen: D9 itself, D17, D18 and D19. They may not change after B0, B1 or B2 numbers have been seen. The first real 2024 forecast errors were computed on commit `a238588`; D9, D17, D18 and D19 are frozen from that commit.
+**Lock rule.** Once the first real 2024 forecast errors are computed, every setting that a D9 verdict depends on is frozen: D9 itself, D17, D18 and D19. They may not change after B0, B1 or B2 numbers have been seen. The first real 2024 forecast errors were computed on commit `a238588`; D9, D17, D18 and D19 are frozen from that commit. The first B2 + race errors were computed on commit `045d6e4`, whose model code is that of `9dff4df` (only the runner differs); D18 and its implementation note are frozen from `045d6e4`.
 
 **Scope.** M5 reports metrics with coverage and the censoring diagnostic, and runs the Δ_NI re-check. All keep-or-drop verdicts (B1 against B0, B2 against B1, the D12 increment, feature groups) are taken in M6 under D9. M5 fits no feature-group model; the origin table carries the F1 inputs (new or used set, initial tyre age) as columns only.
 
