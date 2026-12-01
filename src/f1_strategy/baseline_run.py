@@ -771,6 +771,9 @@ def _render_g(g: dict) -> list[str]:
         f"- Context (in-sample, one fit per race, `N2:g_median_by_first_training_lap`, first "
         f"training lap 6): median per-race `g` {n2['2023']:.4f} (2023), {n2['2024']:.4f} "
         "(2024).",
+        "- The N2 per-race `g` is not comparable with the pooled B2 `g`: N2 fits `g` per race "
+        "with that race's own degradation, B2 pools the history with degradation shared by "
+        "C-code. The pooled `g` does not drift up as 2024 races enter the history.",
         "",
         "| Window (race) | Training races | g | Δg | g − fuel median | In fuel range |",
         "|---|---|---|---|---|---|",
