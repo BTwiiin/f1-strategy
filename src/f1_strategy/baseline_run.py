@@ -90,12 +90,22 @@ def _json(x):
     raise TypeError(type(x))
 
 
+# Paths whose content determines the forecasts and the metrics.
+MODEL_PATHS = ("src/f1_strategy/forecast", "src/f1_strategy/data", "src/f1_strategy/simulation",
+               "config")  # fmt: skip
+
+
 def _check_head(stage: str) -> dict:
+    """Stage a needs a clean tracked tree. Later stages may run on a later commit only if
+    the model, data, metric and config code are unchanged since stage a's commit."""
     prov = provenance()
     if stage == "a" and not prov["tracked_tree_clean"]:
         raise SystemExit("stage a needs a clean tracked tree")
-    if stage != "a" and prov["head"] != _load("stage_a.json")["provenance"]["head"]:
-        raise SystemExit("HEAD differs from the commit of stage a")
+    if stage != "a":
+        base = _load("stage_a.json")["provenance"]["head"]
+        changed = _git("diff", "--name-only", base, "--", *MODEL_PATHS)
+        if changed or _git("status", "--porcelain", "--untracked-files=no", "--", *MODEL_PATHS):
+            raise SystemExit(f"model, metric or config code changed since {base[:7]}: {changed}")
     return prov
 
 
@@ -426,7 +436,23 @@ def stage_d() -> None:
         {tuple(int(s[k][i]) for k in KEY) for i in np.flatnonzero(s["unsupported"])}
     )
     res["stage_b"], res["stage_c"] = stage_b, stage_c
+    res["signed_by_stint_lap"] = {
+        m: {int(j): float(np.mean(err[m][sl == j])) for j in np.unique(sl)} for m in MODELS
+    }
+    races = np.unique(race)
+    per_race = np.array([np.mean(err["B2"][race == r]) for r in races])
+    res["b2_signed_by_race"] = {
+        "per_race": {int(r): float(v) for r, v in zip(races, per_race, strict=True)},
+        "quantiles": {
+            q: float(np.quantile(per_race, q)) for q in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
+        },  # fmt: skip
+        "mean_of_race_means": float(per_race.mean()),
+        "sd_of_race_means": float(per_race.std(ddof=1)),
+        "races_negative": int((per_race < 0).sum()),
+        "races": int(races.size),
+    }
     res["provenance"] = _load("stage_a.json")["provenance"]
+    res["report_provenance"] = provenance()
     res["metrics_config"] = mc.__dict__
     _dump("results.json", res)
     (OUT.parent / "m5_baselines.md").write_text(render(res, _load("stage_a.json")))
@@ -456,9 +482,11 @@ def render(res: dict, a: dict) -> str:
         "Intervals: estimate ± 1.645 × race-cluster bootstrap SD (D19), approximate with "
         f"{b['common_set_races']} races. Errors are forecast minus observed, in seconds.",
         "",
-        f"- Model commit: `{a['provenance']['head']}`; tracked tree clean: "
-        f"{a['provenance']['tracked_tree_clean']}; runner committed: "
-        f"{a['provenance']['runner_tracked']}.",
+        f"- Model commit: `{a['provenance']['head']}`; stages a–c ran there with a clean "
+        "tracked tree (the runner then untracked).",
+        f"- This report: runner committed at `{res['report_provenance']['head']}`, tracked "
+        f"tree clean: {res['report_provenance']['tracked_tree_clean']}; model, metric and "
+        "config code unchanged since the model commit (checked by the runner).",
         "",
         "## a. Forecasts",
         "",
@@ -560,6 +588,31 @@ def render(res: dict, a: dict) -> str:
         n = res["models"]["B0"]["by_stint_lap"][j]["n"]
         maes = [res["models"][m]["by_stint_lap"][j]["mae"] for m in MODELS]
         L.append(f"| {j} | {n} | " + " | ".join(f"{v:.3f}" for v in maes) + " |")
+    L += ["", "### Mean signed error by stint lap (forecast minus observed)", "",
+          "| Stint lap | " + " | ".join(MODELS) + " |", "|---|" + "---|" * len(MODELS)]  # fmt: skip
+    for j in res["signed_by_stint_lap"]["B0"]:
+        vals = [res["signed_by_stint_lap"][m][j] for m in MODELS]
+        L.append(f"| {j} | " + " | ".join(f"{v:+.3f}" for v in vals) + " |")
+    r2 = res["b2_signed_by_race"]
+    q = r2["quantiles"]
+    L += [
+        "",
+        "### Per-race mean signed B2 error",
+        "",
+        f"Mean over each race's target laps in the common set (stint laps ≤ 15), "
+        f"{r2['races']} races.",
+        "",
+        "| min | 10 % | 25 % | median | 75 % | 90 % | max | mean | SD | races < 0 |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+        "| "
+        + " | ".join(f"{q[k]:+.3f}" for k in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1))
+        + f" | {r2['mean_of_race_means']:+.3f} | {r2['sd_of_race_means']:.3f} | "
+        f"{r2['races_negative']} |",
+        "",
+        "| Race | " + " | ".join(str(r) for r in r2["per_race"]) + " |",
+        "|---|" + "---|" * len(r2["per_race"]),
+        "| B2 | " + " | ".join(f"{v:+.3f}" for v in r2["per_race"].values()) + " |",
+    ]
     L += [
         "",
         "### Post-stop level error and degradation-slope error (per origin)",
