@@ -249,6 +249,11 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 | Single yellow | Accepted, recorded not excluded (+0.09 s mean, `N5:single_yellow`) |
 | Double yellow | Exclusion kept: median +0.07 s against the same driver's neighbouring laps; 32 % slower than one robust SD (`N5:double_yellow`) |
 
+## Notes for M7
+
+- **Support:** the strategy layer uses support computed on the model's history sample (earlier dry races, race lap ≥ 6, as of the race start; the same as B1 and B2), not N1's counts, which are larger in 44 of 120 window × C-code cells of 2024.
+- **Tyre management:** model-implied comparisons are biased towards longer stints (E1, above).
+
 ## Not decided here
 
 The E2 target and abstention handling, the E3 pace adjustment and placebo and the Pirelli collection procedure stay open ([`evaluation.md`](evaluation.md#open-definitions)).
