@@ -127,6 +127,14 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
         "must be between 1 and reference_laps",
     )
     _positive_int(pit, "pit_loss", "min_stops_for_error")
+    b1 = model["b1"]
+    _positive_int(b1, "b1", "min_stints_per_cell")
+    _positive_int(b1, "b1", "min_races_per_cell")
+    _check(
+        b1["min_races_per_cell"] <= b1["min_stints_per_cell"],
+        "b1.min_races_per_cell",
+        "cannot exceed min_stints_per_cell",
+    )
     ru = model["race_update"]
     _positive_int(ru, "race_update", "min_drivers")
     _positive_int(ru, "race_update", "min_tau2_races", minimum=2)

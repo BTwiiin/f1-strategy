@@ -42,6 +42,13 @@ first_training_race_lap = 6    # D2: race laps 1-5 are excluded from training
 huber_k = 1.345                # D4: in units of the MAD-based residual SD
 min_mu_laps = 3                # D16: below this, the driver level uses all clean laps (mu_fallback)
 
+[b1]
+# D15 cell rule, fixed before any real B1 forecast: a C-code x tyre-age cell is looked up only
+# with at least this many stints and races in the training window; other cells take the
+# nearest used age on the same C-code (ties: the younger age).
+min_stints_per_cell = 10
+min_races_per_cell = 3
+
 [race_update]
 # D18: current-race update of B2 (B2 + race).
 min_drivers = 3

@@ -174,10 +174,13 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 
 ### D15 Baseline B1
 - B0 is the mean of the driver's last 3 clean laps known at t0 ([`forecasting.md`](forecasting.md#model-ladder)).
-- **Lookup:** `m(c, a)` = the C-code × tyre-age cell coefficients of a two-way fixed-effects least-squares fit with driver-race effects, on the B2 training sample (D16). Global, never by circuit (consistent with D3). A cell with fewer than `min_stints_per_age` stints takes the value of the nearest estimated age on that compound.
-- **Forecast at stint lap j:** B0 + m(c_new, a_j) − mean of m over the B0 laps.
+- **Lookup:** `m(c, a)` = the C-code × tyre-age cell coefficients of a two-way fixed-effects least-squares fit with driver-race effects, on the B2 training sample (D16). Global, never by circuit (consistent with D3). A cell is used only with at least 10 stints and 3 races in the training window (`[b1]`, fixed before any real B1 forecast); every other age takes the value of the nearest used age on that C-code (ties: the younger age), so ages beyond the oldest used age are capped at it.
+- **Forecast at stint lap j:** B0 + m(c_new, a_j) − mean of m over the B0 laps, each B0 lap at its own C-code and tyre age.
 - **No race-lap term:** the compound × age table absorbs the average common trend. This is a property of B1, not a defect to fix, and the table therefore never feeds the strategy layer.
 - No current-race update. An unsupported C-code uses the prior for unsupported compounds.
+- **Interpretation notes** (no change to the design):
+  - B1 is fitted by least squares and B2 by Huber loss (D4), so part of any B1/B2 difference may come from the loss, not the structure.
+  - Capping at the oldest used age makes B1 assume no further degradation beyond it. Before any forecast, this concerned about 1.6 % of the forecast laps at stint laps 2–15 of eligible 2024 origins (144 of 9,156). The first real 2024 evaluation run reports B1's error on capped laps descriptively.
 
 ### D16 B2 training sample and driver level
 - **Training:** clean laps of earlier dry races (dryness from `race_eligibility`, available before the target race starts) at race lap ≥ 6 (D2); the current race never enters (D11). Complete pooling (D3). Refitted once per race at its start; every origin of the race uses that fit.

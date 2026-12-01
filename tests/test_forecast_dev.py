@@ -3,7 +3,9 @@ L1 (origin table unchanged when built from data truncated at t0) on real races a
 (target lap and tyre age depend only on the stint start). Skipped when the database is
 absent."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -11,16 +13,19 @@ from prefix import truncated_build
 from test_dev_data import DB, DB_DIR, DEV, _has_m3
 
 from f1_strategy import config
+from f1_strategy.analysis import eda, load
 from f1_strategy.data import quality, sql
 from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, origins, scoring, support
 from f1_strategy.forecast.information import AsOf
+from f1_strategy.simulation.support import a_max
 
 pytestmark = [
     pytest.mark.data,
     pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built"),
 ]
 EPS = timedelta(microseconds=1)
+N1_RESULTS = Path(__file__).parents[1] / "notebooks" / "results" / "N1.json"
 
 
 @pytest.fixture(scope="module")
@@ -273,3 +278,30 @@ def test_unsupported_origins_in_2024(table):
     assert flagged == {(9515, 14, 4), (9523, 18, 3), (9523, 24, 2)}
     assert set(sub["compound_code"][flags]) == {"C5"} and set(sub["compound"][flags]) == {"SOFT"}
     assert noms[9515]["SOFT"] == noms[9523]["SOFT"] == "C5"
+
+
+def test_support_counting_reproduces_n1_walk_forward():
+    """The support counting of the forecast side, fed N1's sample (clean race laps of all
+    earlier races, final classification, reference age 3), reproduces N1's A_max for every
+    2024 training window and C-code (notebooks/results/N1.json)."""
+    n1 = json.loads(N1_RESULTS.read_text())["walk_forward_a_max"]
+    acc = load.open_dev(DB_DIR)
+    try:
+        laps = load.race_laps(acc)
+    finally:
+        acc.close()
+    windows = sorted(
+        {(t, sk) for t, sk, y in zip(laps["race_start"], laps["session_key"], laps["season"],
+                                     strict=True) if y == 2024}
+    )  # fmt: skip
+    th = support.thresholds()
+    got = {c: [] for c in n1}
+    for t, _ in windows:
+        m = laps["clean"] & (laps["race_start"] < t)
+        prof = support.profile(
+            laps["compound_code"][m], laps["tyre_age"][m], eda.stint_key(laps)[m],
+            laps["session_key"][m], reference_age=3,
+        )  # fmt: skip
+        for c in n1:
+            got[c].append(a_max(prof, c, th) or 0)
+    assert len(windows) == 24 and got == n1

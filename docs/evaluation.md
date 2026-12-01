@@ -278,12 +278,12 @@ Forecasts use only records with `available_at < t0` ([`forecasting.md`](forecast
 | Label | What it checks | Tests |
 |---|---|---|
 | L1 | Origin table unchanged when built from data truncated at t0 | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py` |
-| L2 | Forecasts unchanged when records known from t0 on are rewritten (laps, stints, deletions, race flags, pit stops) | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` |
+| L2 | Forecasts unchanged when records known from t0 on are rewritten (laps, stints, deletions, race flags, pit stops) | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (B0), `tests/test_forecast_b1.py`, `tests/test_forecast_b2.py` |
 | L3 | Only the fitted set (compound, C-code, initial age) is read from the stint being forecast | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py` |
 | L4 | Eligibility, B0 laps and pace laps respect lap availability and deletion timing | `tests/test_forecast_origins.py` |
 | L5 | Target lap and tyre age depend only on the stint start | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py`, `tests/test_forecast_harness.py` |
 | L6 | Current-race update unchanged by future records and after-the-fact race properties (D12, D18) | not yet implemented |
-| L7 | History holds only earlier races, never the target race or later ones | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (training history; B1, support and pit loss not yet implemented) |
+| L7 | History holds only earlier races, never the target race or later ones | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (the training history that B1, B2 and support read; pit loss not yet implemented) |
 | L8 | Late-race flag uses the scheduled race distance | `tests/test_forecast_origins.py` |
 | L9 | Unsupported-compound prior uses only nominations and history | `tests/test_forecast_support.py` |
 | L10 | Pit loss excludes the target race's own stops | not yet implemented |
