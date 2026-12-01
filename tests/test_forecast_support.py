@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from f1_strategy.forecast import harness, support
-from f1_strategy.forecast.b2 import B2, B2Config, race_parameters
+from f1_strategy.forecast.b1 import B1, B1Config
+from f1_strategy.forecast.b2 import B2, B2Config, B2Fit, fit_history, mu_hat, race_parameters
 from f1_strategy.forecast.origins import OriginConfig
 from f1_strategy.simulation.support import SupportThresholds
 from f1_strategy.synthetic import adapter
@@ -123,3 +124,95 @@ def test_l9_prior_uses_only_nominations_and_history(synthetic):
     a = race_parameters(B2(CFG, noms).fit(history_at(4)), 4, noms)
     b = race_parameters(B2(CFG, other).fit(adapter.history_at(later, 6)(4)), 4, other)
     assert (a.delta["C4"], a.d["C4"]) == (b.delta["C4"], b.d["C4"])
+
+
+def _with_stray_lap(history: harness.History, code: str) -> harness.History:
+    """One extra lap on ``code`` in an existing driver-race, as the single C5 laps that made
+    2023 history fits rank-deficient."""
+    h = history.laps
+    laps = {c: np.append(v, v[0]) for c, v in h.items()}
+    laps["compound_code"] = laps["compound_code"].astype(object)
+    laps["compound_code"][-1] = code
+    laps["stint_number"][-1] = 99
+    return replace(history, laps=laps)
+
+
+def test_a_stray_lap_on_a_rare_code_does_not_break_the_fit(synthetic):
+    """With every lap in the fit, a single C5 lap makes delta_C5 and d_C5 collinear and the
+    design rank-deficient. C5 is unsupported, so its laps leave the fit (D16): B1 and B2
+    are exactly the fits without the stray lap, and C5 stays unsupported."""
+    _, _, history_at = synthetic
+    clean = history_at(4)
+    stray = _with_stray_lap(clean, "C5")
+    h = stray.laps
+    group = np.array(
+        [f"{a}:{b}" for a, b in zip(h["session_key"], h["driver_number"], strict=True)]
+    )
+    raw = fit_history(
+        group, h["compound_code"].astype(str), h["tyre_age"].astype(int),
+        h["lap_number"].astype(int), h["lap_duration"].astype(float), 6, 1.345,
+    )  # fmt: skip
+    assert raw is None
+
+    a, b = B2(CFG).fit(clean), B2(CFG).fit(stray)
+    assert b is not None and "C5" not in b.supported and "C5" not in b.compounds
+    assert (b.delta, b.d, b.g, b.races) == (a.delta, a.d, a.g, a.races)
+    b1 = B1Config(reference_age=6, min_stints_per_cell=10, min_races_per_cell=3, support=TH)
+    p, q = B1(b1).fit(clean), B1(b1).fit(stray)
+    assert q is not None and q.used == p.used and q.supported == p.supported
+    assert all(np.array_equal(q.table[c], p.table[c]) for c in p.table)
+
+
+def test_mu_values_own_laps_on_an_unsupported_code_with_the_prior():
+    """The driver's previous stint is on C3: it has fitted values but is unsupported, so the
+    forecast and mu use the prior (C2's values: SOFT at race 1, which nominates C2,
+    adjacent to C3). mu is the level exactly when own laps follow the prior, and never uses
+    C3's fitted values; with no prior, mu is NaN, never computed by skipping those laps."""
+    fit = B2Fit(
+        compounds=("C1", "C2", "C3"),
+        delta={"C1": 0.0, "C2": -0.3, "C3": -0.9},
+        d={"C1": 0.02, "C2": 0.05, "C3": 0.12},
+        g=0.05,
+        scale=0.3,
+        iterations=1,
+        supported=frozenset({"C1", "C2"}),
+        races=(0, 1),
+    )
+    current = {"HARD": "C1", "MEDIUM": "C2", "SOFT": "C3"}
+    noms = {
+        0: {"HARD": "C1", "MEDIUM": "C2", "SOFT": "C3"},  # SOFT is C3 itself: excluded
+        1: {"HARD": "C0", "MEDIUM": "C1", "SOFT": "C2"},  # SOFT is C2: the substitute
+        9: current,
+    }
+    used = race_parameters(fit, 9, noms)
+    assert (used.delta["C3"], used.d["C3"]) == (fit.delta["C2"], fit.d["C2"])
+
+    level = 90.0
+
+    def lap(n, f):
+        return (n, "C3", n, level + f.delta["C3"] + f.d["C3"] * (n - 6) - f.g * n)
+
+    own = tuple(lap(n, used) for n in range(6, 14))  # previous stint on C3, ages 6..13
+    assert mu_hat(used, own, fallback=False, cfg=CFG) == pytest.approx(level, abs=1e-9)
+    assert mu_hat(fit, own, fallback=False, cfg=CFG) != pytest.approx(level, abs=1e-3)
+
+    # Through predict: an origin on C1 after the C3 stint.
+    grid = {
+        "session_key": np.array([9, 9]),
+        "origin_row": np.array([0, 0]),
+        "own_laps": np.array([own, own], dtype=object),
+        "mu_fallback": np.array([False, False]),
+        "compound_code": np.array(["C1", "C1"], dtype=object),
+        "tyre_age": np.array([1, 2]),
+        "lap_number": np.array([14, 15]),
+        "stint_lap": np.array([1, 2]),
+    }
+    out = B2(CFG, noms).predict(fit, grid)
+    expected = level + fit.d["C1"] * (np.array([1, 2]) - 6) - fit.g * np.array([14, 15])
+    assert out == pytest.approx(expected, abs=1e-9)
+
+    # No prior for C3 (race 1 missing): mu is NaN even with a C1 lap among the own laps.
+    no_prior = race_parameters(fit, 9, {0: noms[0], 9: current})
+    assert "C3" not in no_prior.d
+    mixed = (*own, (14, "C1", 1, level - fit.g * 14 + fit.d["C1"] * -5))
+    assert np.isnan(mu_hat(no_prior, mixed, fallback=False, cfg=CFG))

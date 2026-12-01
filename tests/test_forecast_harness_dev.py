@@ -14,7 +14,7 @@ from test_dev_data import DB, DB_DIR, DEV, _has_m3
 from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, origins, scoring, support
 from f1_strategy.forecast.b1 import B1
-from f1_strategy.forecast.b2 import B2
+from f1_strategy.forecast.b2 import B2, race_parameters
 from f1_strategy.forecast.baselines import B0
 from f1_strategy.forecast.information import AsOf
 
@@ -69,6 +69,33 @@ def test_forecasts_exist_exactly_for_eligible_origins(full):
     keys = zip(grid["session_key"], grid["driver_number"], grid["stint_number"], strict=True)
     eligible_origins = {k for k, e in zip(keys, elig, strict=True) if e}
     assert elig.sum() == 15 * len(eligible_origins)
+
+
+def test_b2_forecasts_in_2023_races_with_a_single_c5_lap_in_history(full):
+    """A single C5 lap in history made the B2 fit rank-deficient in these races before
+    unsupported C-codes left the fit (D16). The fit now exists and B2 forecasts every
+    eligible origin, except those whose target or own laps are on a C-code with no value
+    (unsupported and no prior); those stay NaN. Forecasts only: no target is read."""
+    _, grid, out = full
+    cfg = origins.OriginConfig.from_config()
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        info = AsOf(acc)
+        model = B2(nominations=support.nominations(info))
+        for sk in (9078, 9094, 9102, 9110):
+            fit = model.fit(harness.history(info, info.race_start(sk), cfg.first_training_race_lap))
+            assert fit is not None, sk
+            valued = set(race_parameters(fit, sk, model.nominations).d)
+            rows = np.flatnonzero(grid["eligible"].astype(bool) & (grid["session_key"] == sk))
+            ok = np.array(
+                [grid["compound_code"][k] in valued
+                 and {lap[1] for lap in grid["own_laps"][k]} <= valued for k in rows]
+            )  # fmt: skip
+            assert ok.any(), sk
+            assert np.isfinite(out["B2"][rows[ok]]).all(), sk
+            assert np.isnan(out["B2"][rows[~ok]]).all(), sk
+    finally:
+        acc.close()
 
 
 def test_harness_is_deterministic(full):

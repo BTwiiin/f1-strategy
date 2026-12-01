@@ -69,7 +69,8 @@ def flat():
 
 def test_cell_rule_needs_stints_and_races(flat):
     _, _, history_at = flat
-    assert B1(CFG).fit(history_at(2)).used == {}  # two races: no cell has 3
+    # Two races: no C-code is supported (3 races needed), so no lap enters the fit (D16).
+    assert B1(CFG).fit(history_at(2)) is None
     fit = B1(CFG).fit(history_at(8))
     assert fit.used and all(min(ages) >= 1 for ages in fit.used.values())
     loose = B1(B1Config(6, 1, 1, TH)).fit(history_at(8))

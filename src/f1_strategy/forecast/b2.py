@@ -2,19 +2,21 @@
 
 ``lap_time = mu_ir + delta_c + d_c * (a - ref) - g * l``, with ``ref`` the reference tyre
 age (D1) and linear tyre-age effects. ``delta_c``, ``d_c`` and ``g`` come from history only
-(D12, D16): clean laps of earlier dry races at race lap >= 6 (D2), complete pooling by
-C-code (D3), Huber loss (D4), refitted once per race. ``delta`` is relative to the lowest
-C-code in history; the history intercepts ``mu_ir`` are nuisance parameters.
+(D12, D16): clean laps of earlier dry races at race lap >= 6 (D2) on C-codes supported in
+that history, complete pooling by C-code (D3), Huber loss (D4), refitted once per race.
+``delta`` is relative to the lowest fitted C-code; the history intercepts ``mu_ir`` are
+nuisance parameters.
 
 At an origin, ``mu`` is the Huber location of the partial residuals over the driver's own
 clean laps known at t0 (the origin table's ``own_laps``) at race lap >= 6, or over all of
 them when the origin is flagged ``mu_fallback`` (D16).
 
-A C-code unsupported in the race's training window (``support``: ``A_max`` is None) never
-uses its own fitted delta and d, even when it has history: it takes the prior for
+A C-code unsupported in the race's training window (``support``: ``A_max`` is None) is not
+fitted, even when it has history: its laps leave the fit, and it takes the prior for
 unsupported compounds, built from the supported C-codes' estimates and the nominations.
-Forecasts are NaN when the history design is rank-deficient or no value (fitted or prior)
-exists for a C-code.
+``mu`` values own laps with the same per-race parameters as the forecast. Forecasts are NaN
+when the history design is rank-deficient or no value (fitted or prior) exists for a C-code
+of the forecast or of an own lap used for ``mu``.
 """
 
 from collections.abc import Mapping
@@ -165,10 +167,10 @@ def _pace(fit: B2Fit, compound, age, lap, ref: int) -> np.ndarray:
 
 def mu_hat(fit: B2Fit, own_laps, fallback: bool, cfg: B2Config) -> float:
     """Driver level at t0 (D16) from ``(lap_number, compound_code, tyre_age, lap_duration)``
-    of the driver's clean laps known at t0. Laps on a C-code without a value are skipped."""
+    of the driver's clean laps known at t0, valued with ``fit``'s parameters (in a race:
+    ``race_parameters``). NaN when a lap's C-code has no value: such laps are never skipped."""
     rows = [r for r in own_laps if fallback or r[0] >= cfg.first_training_race_lap]
-    rows = [r for r in rows if r[1] in fit.d]
-    if not rows:
+    if not rows or any(r[1] not in fit.d for r in rows):
         return float("nan")
     lap, comp, age, dur = (np.array(v) for v in zip(*rows, strict=True))
     partial = dur.astype(float) - _pace(fit, comp, age, lap, cfg.reference_age)
@@ -208,6 +210,8 @@ class B2:
         self.nominations = nominations or {}
 
     def fit(self, history: History | None) -> B2Fit | None:
+        races = tuple(dict.fromkeys(history.laps["session_key"].tolist()))
+        history, ok = support.supported_history(history, self.cfg.reference_age, self.cfg.support)
         h = history.laps
         fit = fit_history(
             np.array(
@@ -222,11 +226,10 @@ class B2:
         )
         if fit is None:
             return None
-        prof = support.history_profile(history, self.cfg.reference_age)
         return replace(
             fit,
-            supported=support.supported_codes(prof, self.cfg.support),
-            races=tuple(dict.fromkeys(h["session_key"].tolist())),
+            supported=ok,
+            races=races,  # all training races, for the prior
         )
 
     def predict(self, fitted: B2Fit | None, grid: Mapping[str, np.ndarray]) -> np.ndarray:

@@ -14,6 +14,7 @@ C-code's values. Inputs are nominations (ungated references) and history only (L
 """
 
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -63,6 +64,16 @@ def history_profile(history: History, reference_age: int) -> SupportProfile:
 
 def supported_codes(prof: SupportProfile, th: SupportThresholds) -> frozenset[str]:
     return frozenset(c for c in prof.stints if a_max(prof, c, th) is not None)
+
+
+def supported_history(history: History, reference_age: int, th: SupportThresholds):
+    """The history restricted to laps on C-codes supported in it, and those C-codes (D16).
+    Unsupported C-codes take the prior, so their laps would only add parameters that no
+    forecast uses, and a stray lap on a rare code could make the fit rank-deficient."""
+    ok = supported_codes(history_profile(history, reference_age), th)
+    h = history.laps
+    keep = np.isin(h["compound_code"].astype(str), list(ok))
+    return replace(history, laps={c: v[keep] for c, v in h.items()}), ok
 
 
 def unsupported_origins(

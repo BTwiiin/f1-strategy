@@ -184,7 +184,11 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 
 ### D16 B2 training sample and driver level
 - **Training:** clean laps of earlier dry races (dryness from `race_eligibility`, available before the target race starts) at race lap ≥ 6 (D2); the current race never enters (D11). Complete pooling (D3). Refitted once per race at its start; every origin of the race uses that fit.
-- **Driver level μ̂:** Huber location of the partial residuals (lap time minus the fitted compound, age and trend terms) over the driver's clean laps known at t0 at race lap ≥ 6.
+- **Supported C-codes only:** the fit uses only laps on C-codes supported in that training window, with support counted on the same history ([`evaluation.md`](evaluation.md#data-support)). B1 uses the same sample (D15).
+  - Unsupported C-codes take the prior for unsupported compounds, so their laps would only add parameters that no forecast uses.
+  - Reason: robustness, above all for the holdout, where new or rare compounds appear. In development, a single C5 lap at one tyre age made δ_C5 and d_C5 collinear, so the B2 history fit was rank-deficient and B2 had no forecast in four 2023 races (9078, 9094, 9102, 9110).
+  - Adopted before any real forecast error was computed.
+- **Driver level μ̂:** Huber location of the partial residuals (lap time minus the compound, age and trend terms) over the driver's clean laps known at t0 at race lap ≥ 6. Laps on a C-code unsupported in the window are valued with the prior, the same values the forecast uses, never with fitted values; they are never skipped, and with no value μ̂ is missing.
 - **Fallback:** with fewer than 3 such laps, all clean laps known at t0 are used and the origin is flagged `mu_fallback`. Race laps 2–5 are slow (D2), so these forecasts are expected to be slow; they are reported separately.
 - **Forecast at stint lap j:** μ̂ + δ_c + d_c (a_j − 6) − g · l_j, with a_j = initial age + j and l_j = start lap + j − 1.
 
@@ -228,7 +232,7 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 
 **Tyre management (recorded, not acted on):** B2 underestimates degradation by about 40 % for C1 and C2 (C3 stints never exceed the management threshold), while `g` is nearly unbiased (+0.0004 s/lap). The biased fit has a lower forecast error than the true parameters (B2/oracle MAE 0.98–0.99), so on-policy prediction error cannot reveal the bias. Consequence for M7: model-implied strategy comparisons are biased towards longer stints (fewer stops).
 
-**Unsupported compounds in 2024 (correction).** An earlier version of this note said the prior for unsupported compounds never fires in 2024. That conflated "has history" with "supported". A C-code is unsupported in a race's training window when `A_max` is None on the B2 history sample ([`evaluation.md`](evaluation.md#data-support)); the flag is per origin and from support alone, and the prior then applies to B1 and B2 (B2 never uses the fitted values of an unsupported C-code). In 2024 it fires for 3 eligible origins, all C5 (SOFT) at races 9515 and 9523: C5 has history there but fewer than 10 stints at every tyre age. The prior is tested on synthetic data; 3 origins cannot validate it in development, and they are reported as their own row.
+**Unsupported compounds in 2024 (correction).** An earlier version of this note said the prior for unsupported compounds never fires in 2024. That conflated "has history" with "supported". A C-code is unsupported in a race's training window when `A_max` is None on the B2 history sample ([`evaluation.md`](evaluation.md#data-support)); the flag is per origin and from support alone, and the prior then applies to B1 and B2 (an unsupported C-code is not fitted, D16). In 2024 it fires for 3 eligible origins, all C5 (SOFT) at races 9515 and 9523: C5 has history there but fewer than 10 stints at every tyre age. The prior is tested on synthetic data; 3 origins cannot validate it in development, and they are reported as their own row.
 
 ## M3 limitations
 

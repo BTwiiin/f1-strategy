@@ -3,9 +3,10 @@ lookup table.
 
 The table ``m(c, a)`` holds the cell coefficients of a two-way fixed-effects least-squares
 fit, ``y = alpha_ir + m(c, a) + e``, with driver-race groups, on the race's training history
-(``harness.history``: earlier dry races, race lap >= 6). Complete pooling (D3); no race-lap
-term, so the table absorbs the average common trend and never feeds the strategy layer. The
-first cell in (C-code, age) order is the reference (0); forecasts use differences only.
+(``harness.history``: earlier dry races, race lap >= 6), restricted to C-codes supported in
+it, as B2 (D16). Complete pooling (D3); no race-lap term, so the table absorbs the average
+common trend and never feeds the strategy layer. The first cell in (C-code, age) order is the
+reference (0); forecasts use differences only.
 
 A cell is used when it has at least ``min_stints_per_cell`` stints and
 ``min_races_per_cell`` races in the window; every other age takes the value of the nearest
@@ -125,6 +126,8 @@ class B1:
         self.nominations = nominations or {}
 
     def fit(self, history: History | None) -> B1Fit | None:
+        races = tuple(dict.fromkeys(history.laps["session_key"].tolist()))
+        history, ok = support.supported_history(history, self.cfg.reference_age, self.cfg.support)
         h = history.laps
         group = np.array(
             [f"{s}:{d}" for s, d in zip(h["session_key"], h["driver_number"], strict=True)]
@@ -137,7 +140,7 @@ class B1:
             return None
         prof = support.history_profile(history, self.cfg.reference_age)
         used, table = {}, {}
-        for c in prof.stints:
+        for c in sorted(ok):
             ages = tuple(
                 a + 1
                 for a, (s, r) in enumerate(zip(prof.stints[c], prof.races[c], strict=True))
@@ -149,8 +152,8 @@ class B1:
         return B1Fit(
             table=table,
             used=used,
-            supported=support.supported_codes(prof, self.cfg.support),
-            races=tuple(dict.fromkeys(h["session_key"].tolist())),
+            supported=ok,
+            races=races,  # all training races, for the prior
         )
 
     def predict(self, fitted: B1Fit | None, grid: Mapping[str, np.ndarray]) -> np.ndarray:
