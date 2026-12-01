@@ -5,7 +5,8 @@ Mapping: race id -> ``session_key`` (season 2024, race order = race id), every s
 of a driver-race is an origin (``own_laps``: its clean laps before the stint), laps 1,
 in-laps and out-laps are not clean, and a target is a clean lap of the origin's stint at
 stint lap <= ``max_stint_lap``. Final stints end at the chequered flag (``race_end``),
-others with a green-flag stop.
+others with a green-flag stop. Every race nominates the generator's compounds, hardest first,
+as HARD, MEDIUM and SOFT (``nominations``).
 """
 
 import numpy as np
@@ -13,6 +14,17 @@ import numpy as np
 from f1_strategy.forecast.harness import HISTORY_COLUMNS, History
 from f1_strategy.forecast.origins import COLUMNS, OriginConfig, object_column
 from f1_strategy.synthetic.generator import SyntheticRaceData
+
+LABELS = ("HARD", "MEDIUM", "SOFT")
+
+
+def nominations(data: SyntheticRaceData) -> dict[int, dict[str, str]]:
+    """Race -> {relative label: C-code}; the same nomination at every race."""
+    codes = sorted(data.truth.compounds, key=lambda c: int(c.removeprefix("C")))
+    if len(codes) != len(LABELS):
+        raise ValueError("the synthetic nomination needs exactly three compounds")
+    nom = dict(zip(LABELS, codes, strict=True))
+    return {int(r): dict(nom) for r in np.unique(data.race_id)}
 
 
 def clean(data: SyntheticRaceData) -> np.ndarray:
@@ -35,6 +47,7 @@ def origin_table(
     data: SyntheticRaceData, cfg: OriginConfig, race_laps: int
 ) -> dict[str, np.ndarray]:
     ok = clean(data)
+    label = {c: lab for lab, c in next(iter(nominations(data).values())).items()}
     rows_out = []
     for race, driver, k, rows in _stints(data):
         if k < 2:
@@ -51,10 +64,11 @@ def origin_table(
         n_mu = int((laps >= cfg.first_training_race_lap).sum())
         remaining = race_laps - lap_start + 1
         start_age = int(data.tyre_age[rows[0]]) - 1
+        code = str(data.compound[rows[0]])
         rows_out.append({
             "season": 2024, "session_key": race, "meeting_key": race, "circuit_key": race,
             "race_index": race + 1, "driver_number": driver, "stint_number": k, "t0": None,
-            "lap_start": lap_start, "compound": None, "compound_code": str(data.compound[rows[0]]),
+            "lap_start": lap_start, "compound": label[code], "compound_code": code,
             "tyre_age_at_start": start_age, "new_set": start_age == 0,
             "n_clean_before": int(laps.size),
             "eligible": laps.size >= cfg.min_clean_laps_before_origin,

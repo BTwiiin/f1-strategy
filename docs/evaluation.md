@@ -285,7 +285,7 @@ Forecasts use only records with `available_at < t0` ([`forecasting.md`](forecast
 | L6 | Current-race update unchanged by future records and after-the-fact race properties (D12, D18) | not yet implemented |
 | L7 | History holds only earlier races, never the target race or later ones | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (training history; B1, support and pit loss not yet implemented) |
 | L8 | Late-race flag uses the scheduled race distance | `tests/test_forecast_origins.py` |
-| L9 | Unsupported-compound prior uses only nominations and history | not yet implemented |
+| L9 | Unsupported-compound prior uses only nominations and history | `tests/test_forecast_support.py` |
 | L10 | Pit loss excludes the target race's own stops | not yet implemented |
 | L11 | Forecast code cannot import or query scoring-side data (static check plus the `AsOf` layer) | `tests/test_forecast_scoring.py` |
 

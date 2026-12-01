@@ -12,10 +12,14 @@ from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, origins, scoring
 from f1_strategy.forecast.b2 import B2, B2Config, fit_history, huber_location, mu_hat
 from f1_strategy.forecast.information import AsOf
+from f1_strategy.simulation.support import SupportThresholds
 from f1_strategy.synthetic import adapter
 from f1_strategy.synthetic.generator import SyntheticConfig, generate_laps
 
-CFG = B2Config(reference_age=6, huber_k=1.345, first_training_race_lap=6)
+SUPPORT = SupportThresholds(
+    min_stints_per_age=10, min_races_per_age=3, min_circuit_races=1, extrapolation_margin_laps=3
+)
+CFG = B2Config(reference_age=6, huber_k=1.345, first_training_race_lap=6, support=SUPPORT)
 ORIGIN_CFG = origins.OriginConfig(
     min_clean_laps_before_origin=3, first_training_race_lap=6, min_mu_laps=3, max_stint_lap=15
 )
@@ -71,11 +75,13 @@ def test_exact_recovery_on_noise_free_data():
     grid, out = harness.run(table, adapter.history_at(data, 6), [B2(CFG)], 15)
     target = adapter.targets(data, 15)
     gi, ti = scoring.align(grid, target)
-    first = grid["session_key"][gi] == 0  # no history before the first race
-    assert np.isnan(out["B2"][gi][first]).all()
-    scored = ~first & grid["eligible"][gi].astype(bool)  # ineligible origins stay NaN
+    # Races 0-2 have fewer than 3 training races, so no C-code is supported there (R = 3)
+    # and no supported C-code exists for a prior: NaN.
+    early = grid["session_key"][gi] < 3
+    assert np.isnan(out["B2"][gi][early]).all()
+    scored = ~early & grid["eligible"][gi].astype(bool)  # ineligible origins stay NaN
     pred, obs = out["B2"][gi][scored], target["lap_duration"][ti][scored].astype(float)
-    assert pred.size > 1000
+    assert pred.size > 500
     assert np.abs(pred - obs).max() < 1e-8
 
 

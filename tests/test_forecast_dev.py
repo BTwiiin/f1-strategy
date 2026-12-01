@@ -5,13 +5,15 @@ absent."""
 
 from datetime import timedelta
 
+import numpy as np
 import pytest
 from prefix import truncated_build
 from test_dev_data import DB, DB_DIR, DEV, _has_m3
 
+from f1_strategy import config
 from f1_strategy.data import quality, sql
 from f1_strategy.data.access import Access
-from f1_strategy.forecast import origins, scoring
+from f1_strategy.forecast import harness, origins, scoring, support
 from f1_strategy.forecast.information import AsOf
 
 pytestmark = [
@@ -242,3 +244,32 @@ def test_race_index_skips_the_cancelled_race():
         assert sorted(r["race_index"] for r in rows if r["season"] == season) == list(
             range(1, n + 1)
         )
+
+
+def test_unsupported_origins_in_2024(table):
+    """Support counts and the per-origin flag only (no forecasts): three eligible 2024
+    dry-race origins are on a C-code unsupported in their race's training window, all C5
+    (SOFT), which has history there but fewer than 10 stints at every tyre age."""
+    _, t = table
+    dry = _dry_sessions()
+    keep = np.array(
+        [y == 2024 and e and sk in dry for y, e, sk in zip(t["season"], t["eligible"],
+                                                         t["session_key"], strict=True)]
+    )  # fmt: skip
+    sub = {c: v[keep] for c, v in t.items()}
+    acc = Access("dev", DB_DIR, dev_seasons=DEV)
+    try:
+        info = AsOf(acc)
+        cfg = origins.OriginConfig.from_config()
+        history_at = harness.real_history_at(info, cfg.first_training_race_lap)
+        ref = config.load("model")["tyre"]["reference_age"]
+        flags = support.unsupported_origins(sub, history_at, ref, support.thresholds())
+        noms = support.nominations(info)
+    finally:
+        acc.close()
+    keys = zip(sub["session_key"], sub["driver_number"], sub["stint_number"], strict=True)
+    flagged = {k for k, f in zip(keys, flags, strict=True) if f}
+    assert keep.sum() == 654 and flags.sum() == 3
+    assert flagged == {(9515, 14, 4), (9523, 18, 3), (9523, 24, 2)}
+    assert set(sub["compound_code"][flags]) == {"C5"} and set(sub["compound"][flags]) == {"SOFT"}
+    assert noms[9515]["SOFT"] == noms[9523]["SOFT"] == "C5"

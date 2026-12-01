@@ -8,17 +8,24 @@ C-code in history; the history intercepts ``mu_ir`` are nuisance parameters.
 
 At an origin, ``mu`` is the Huber location of the partial residuals over the driver's own
 clean laps known at t0 (the origin table's ``own_laps``) at race lap >= 6, or over all of
-them when the origin is flagged ``mu_fallback`` (D16). Forecasts are NaN when the history
-design is rank-deficient or the compound has no history.
+them when the origin is flagged ``mu_fallback`` (D16).
+
+A C-code unsupported in the race's training window (``support``: ``A_max`` is None) never
+uses its own fitted delta and d, even when it has history: it takes the prior for
+unsupported compounds, built from the supported C-codes' estimates and the nominations.
+Forecasts are NaN when the history design is rank-deficient or no value (fitted or prior)
+exists for a C-code.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from f1_strategy import config
+from f1_strategy.forecast import support
 from f1_strategy.forecast.harness import History
+from f1_strategy.simulation.support import SupportThresholds
 
 # Gaussian-consistent MAD factor: the D4 scale rule, as in the M4 analysis (which forecast
 # code may not import, L11).
@@ -32,6 +39,7 @@ class B2Config:
     reference_age: int
     huber_k: float
     first_training_race_lap: int
+    support: SupportThresholds
 
     @classmethod
     def from_config(cls) -> B2Config:
@@ -40,6 +48,7 @@ class B2Config:
             reference_age=model["tyre"]["reference_age"],
             huber_k=model["b2"]["huber_k"],
             first_training_race_lap=model["b2"]["first_training_race_lap"],
+            support=SupportThresholds.from_config(model),
         )
 
 
@@ -51,6 +60,8 @@ class B2Fit:
     g: float
     scale: float  # MAD-based SD of the final residuals
     iterations: int
+    supported: frozenset[str] | None = None  # None: support not evaluated (all codes used)
+    races: tuple = ()  # training races, for the prior
 
 
 def robust_sd(x: np.ndarray) -> float:
@@ -154,7 +165,7 @@ def _pace(fit: B2Fit, compound, age, lap, ref: int) -> np.ndarray:
 
 def mu_hat(fit: B2Fit, own_laps, fallback: bool, cfg: B2Config) -> float:
     """Driver level at t0 (D16) from ``(lap_number, compound_code, tyre_age, lap_duration)``
-    of the driver's clean laps known at t0. Laps on a compound without history are skipped."""
+    of the driver's clean laps known at t0. Laps on a C-code without a value are skipped."""
     rows = [r for r in own_laps if fallback or r[0] >= cfg.first_training_race_lap]
     rows = [r for r in rows if r[1] in fit.d]
     if not rows:
@@ -164,18 +175,41 @@ def mu_hat(fit: B2Fit, own_laps, fallback: bool, cfg: B2Config) -> float:
     return huber_location(partial, fit.scale, cfg.huber_k)
 
 
+def race_parameters(fit: B2Fit, session_key, nominations: Mapping[int, Mapping[str, str]]) -> B2Fit:
+    """delta and d used in one race: fitted values of supported C-codes, and the prior for
+    nominated C-codes that are unsupported in the window (absent when no prior exists)."""
+    if fit.supported is None:
+        return fit
+    ok = [c for c in fit.compounds if c in fit.supported]
+    delta = {c: fit.delta[c] for c in ok}
+    d = {c: fit.d[c] for c in ok}
+    current = nominations.get(session_key, {})
+    past = [nominations[r] for r in fit.races if r in nominations]
+    values = {c: (fit.delta[c], fit.d[c]) for c in ok}
+    for code in set(current.values()) - set(ok):
+        p = support.prior(code, current, past, ok, values)
+        if p is not None:
+            delta[code], d[code] = float(p[0]), float(p[1])
+    return replace(fit, delta=delta, d=d)
+
+
 class B2:
     """Walk-forward B2: fitted on the race's history, mu per origin at t0."""
 
     name = "B2"
     uses_history = True
 
-    def __init__(self, cfg: B2Config | None = None):
+    def __init__(
+        self,
+        cfg: B2Config | None = None,
+        nominations: Mapping[int, Mapping[str, str]] | None = None,
+    ):
         self.cfg = cfg or B2Config.from_config()
+        self.nominations = nominations or {}
 
     def fit(self, history: History | None) -> B2Fit | None:
         h = history.laps
-        return fit_history(
+        fit = fit_history(
             np.array(
                 [f"{s}:{d}" for s, d in zip(h["session_key"], h["driver_number"], strict=True)]
             ),
@@ -186,18 +220,28 @@ class B2:
             self.cfg.reference_age,
             self.cfg.huber_k,
         )
+        if fit is None:
+            return None
+        prof = support.history_profile(history, self.cfg.reference_age)
+        return replace(
+            fit,
+            supported=support.supported_codes(prof, self.cfg.support),
+            races=tuple(dict.fromkeys(h["session_key"].tolist())),
+        )
 
     def predict(self, fitted: B2Fit | None, grid: Mapping[str, np.ndarray]) -> np.ndarray:
-        n = len(grid["stint_lap"])
+        out = np.full(len(grid["stint_lap"]), np.nan)
         if fitted is None:
-            return np.full(n, np.nan)
-        rows = grid["origin_row"]
-        mu = {}
-        for i in np.unique(rows):
-            first = int(np.flatnonzero(rows == i)[0])
-            mu[i] = mu_hat(
-                fitted, grid["own_laps"][first], bool(grid["mu_fallback"][first]), self.cfg
-            )
-        pace = _pace(fitted, grid["compound_code"], grid["tyre_age"], grid["lap_number"],
-                     self.cfg.reference_age)  # fmt: skip
-        return np.array([mu[i] for i in rows]) + pace
+            return out
+        for sk in dict.fromkeys(grid["session_key"].tolist()):
+            sel = np.flatnonzero(grid["session_key"] == sk)
+            fit = race_parameters(fitted, sk, self.nominations)
+            rows = grid["origin_row"][sel]
+            mu = {}
+            for i, j in zip(*np.unique(rows, return_index=True), strict=True):
+                k = sel[j]
+                mu[i] = mu_hat(fit, grid["own_laps"][k], bool(grid["mu_fallback"][k]), self.cfg)
+            pace = _pace(fit, grid["compound_code"][sel], grid["tyre_age"][sel],
+                         grid["lap_number"][sel], self.cfg.reference_age)  # fmt: skip
+            out[sel] = np.array([mu[i] for i in rows]) + pace
+        return out

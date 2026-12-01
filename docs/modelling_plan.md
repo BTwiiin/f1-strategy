@@ -146,6 +146,7 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 ### Prior for unsupported compounds (structural)
 - **With current-race data:** if laps on compound `c` known at t0 exist in the current race, use them as in D12.
 - **Otherwise:** δ_c (and d_c) = the training-window mean over races, for the same relative label (HARD/MEDIUM/SOFT), at events whose nomination includes a C-code adjacent to `c`. The forecast is flagged *unsupported*.
+- Substitutes are supported C-codes other than `c`. B1 and B2 use this history branch; the current-race branch belongs to B2 + race (D18).
 - **Evidence:** C5 was nominated but unsupported at 2 of the 24 2024 training windows (`N1:nominated_unsupported`).
 
 ### Further findings that shape M5
@@ -224,7 +225,7 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 
 **Tyre management (recorded, not acted on):** B2 underestimates degradation by about 40 % for C1 and C2 (C3 stints never exceed the management threshold), while `g` is nearly unbiased (+0.0004 s/lap). The biased fit has a lower forecast error than the true parameters (B2/oracle MAE 0.98–0.99), so on-policy prediction error cannot reveal the bias. Consequence for M7: model-implied strategy comparisons are biased towards longer stints (fewer stops).
 
-The prior for unsupported compounds never fires in 2024 (every fitted C-code has history); it is tested on synthetic data only and recorded as unvalidated in development.
+**Unsupported compounds in 2024 (correction).** An earlier version of this note said the prior for unsupported compounds never fires in 2024. That conflated "has history" with "supported". A C-code is unsupported in a race's training window when `A_max` is None on the B2 history sample ([`evaluation.md`](evaluation.md#data-support)); the flag is per origin and from support alone, and the prior then applies to B1 and B2 (B2 never uses the fitted values of an unsupported C-code). In 2024 it fires for 3 eligible origins, all C5 (SOFT) at races 9515 and 9523: C5 has history there but fewer than 10 stints at every tyre age. The prior is tested on synthetic data; 3 origins cannot validate it in development, and they are reported as their own row.
 
 ## M3 limitations
 

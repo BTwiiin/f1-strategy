@@ -109,7 +109,7 @@ def run_seed(e1: E1Config, b2cfg: B2Config, origin_cfg, overrides: dict, seed: i
     data = generate_laps(gen)
     noise_free = generate_laps(replace(gen, noise_sd=0.0))
     history_at = adapter.history_at(data, b2cfg.first_training_race_lap)
-    b2 = B2(b2cfg)
+    b2 = B2(b2cfg, adapter.nominations(data))
     true = true_parameters(gen, b2cfg.reference_age)
 
     # History per scored race; the B2 fit and the oracle (true parameters, same scale).
