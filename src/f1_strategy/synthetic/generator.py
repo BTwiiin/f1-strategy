@@ -32,7 +32,7 @@ Options for the M4 stint-order experiment (E1), all neutral at their defaults:
   stints end sooner than later ones (phase-dependent censoring).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import product
 
 import numpy as np
@@ -71,6 +71,11 @@ class SyntheticConfig:
     noise_df: float | None = None
     noise_ar1: float = 0.0
     early_cap_factor: float = 1.0
+    # Per-race shifts (S8): delta (per compound), degradation (per compound) and common trend
+    # drawn N(0, sd) per race from a separate stream, so the default data are unchanged.
+    race_offset_sd: float = 0.0  # s/lap
+    race_degradation_sd: float = 0.0  # s/lap per lap of tyre age
+    race_trend_sd: float = 0.0  # s/lap
 
     def __post_init__(self) -> None:
         check_compounds(self.compounds)
@@ -90,7 +95,8 @@ class SyntheticConfig:
             raise ValueError("counts, reference age and censoring ages must be positive")
         if not 0 <= self.in_lap_share <= 1:
             raise ValueError("in_lap_share must be in [0, 1]")
-        if min(self.driver_race_sd, self.noise_sd) < 0:
+        if min(self.driver_race_sd, self.noise_sd, self.race_offset_sd,
+               self.race_degradation_sd, self.race_trend_sd) < 0:  # fmt: skip
             raise ValueError("standard deviations must be non-negative")
         if self.noise_df is not None and self.noise_df <= 2:
             raise ValueError("noise_df must exceed 2 (finite variance)")
@@ -120,6 +126,10 @@ class SyntheticRaceData:
     lap_time: np.ndarray
     plans: dict[tuple[int, int], Plan] = field(repr=False)
     truth: ParameterSet = field(repr=False)
+    # race -> (offset shifts per compound, degradation shifts per compound, trend shift)
+    race_shift: dict[int, tuple[np.ndarray, np.ndarray, float]] = field(
+        default_factory=dict, repr=False
+    )
 
 
 def tyre_effect(cfg: SyntheticConfig, max_age: int) -> np.ndarray:
@@ -242,13 +252,15 @@ def generate_laps(cfg: SyntheticConfig, rules: EventRules | None = None) -> Synt
     keys = [(r, d) for r in range(cfg.n_races) for d in range(cfg.n_drivers)]
     plans = {k: _sample_plan(rng, seqs, caps, cfg.race_laps, cfg.early_cap_factor) for k in keys}
     offsets = rng.normal(0.0, cfg.driver_race_sd, len(keys))
+    shifts = race_shifts(cfg)
+    race_cfg = {r: _shifted(cfg, *shifts[r]) for r in shifts}
 
     cols: dict[str, list[np.ndarray]] = {}
     n_stints = 0
     for (race, driver), offset in zip(keys, offsets, strict=True):
         plan = plans[race, driver]
         validate_plan(plan, rules)
-        laps = plan_laps(cfg, plan, cfg.race_laps)
+        laps = plan_laps(race_cfg.get(race, cfg), plan, cfg.race_laps)
         laps["lap_time"] = laps["lap_time"] + cfg.base_lap_time + offset
         laps["stint_id"] = laps.pop("stint") + n_stints
         laps["race_id"] = np.full(cfg.race_laps, race)
@@ -258,7 +270,30 @@ def generate_laps(cfg: SyntheticConfig, rules: EventRules | None = None) -> Synt
             cols.setdefault(k, []).append(v)
     data = {k: np.concatenate(v) for k, v in cols.items()}
     data["lap_time"] = data["lap_time"] + _noise(rng, cfg, len(data["lap_time"]))
-    return SyntheticRaceData(**data, plans=plans, truth=truth(cfg))
+    return SyntheticRaceData(**data, plans=plans, truth=truth(cfg), race_shift=shifts)
+
+
+def race_shifts(cfg: SyntheticConfig) -> dict[int, tuple[np.ndarray, np.ndarray, float]]:
+    """Per-race shifts from their own stream (seed, 1); empty when every SD is zero."""
+    if not (cfg.race_offset_sd or cfg.race_degradation_sd or cfg.race_trend_sd):
+        return {}
+    rng = np.random.default_rng([cfg.seed, 1])
+    n = len(cfg.compounds)
+    return {
+        r: (rng.normal(0, cfg.race_offset_sd, n), rng.normal(0, cfg.race_degradation_sd, n),
+            float(rng.normal(0, cfg.race_trend_sd)))
+        for r in range(cfg.n_races)
+    }  # fmt: skip
+
+
+def _shifted(cfg: SyntheticConfig, offset, degradation, trend: float) -> SyntheticConfig:
+    """The race's true parameters; the trend shift enters through track evolution."""
+    return replace(
+        cfg,
+        pace_offset=tuple(np.asarray(cfg.pace_offset) + offset),
+        degradation=tuple(np.asarray(cfg.degradation) + degradation),
+        track_evolution_gain=cfg.track_evolution_gain + trend,
+    )
 
 
 def _noise(rng: np.random.Generator, cfg: SyntheticConfig, n: int) -> np.ndarray:

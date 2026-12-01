@@ -100,6 +100,28 @@ def history_at(data: SyntheticRaceData, first_training_race_lap: int):
     return at
 
 
+def race_laps(data: SyntheticRaceData, first_training_race_lap: int):
+    """Current-race reader for B2 + race: clean laps of every driver of the race completed
+    before the origin's out-lap (``lap < lap_start``; synthetic t0 is None), at race lap >=
+    the first training lap."""
+    ok = clean(data) & (data.lap >= first_training_race_lap)
+    stint_number = np.zeros(data.lap.size, dtype=int)
+    for _, _, k, rows in _stints(data):
+        stint_number[rows] = k
+
+    def read(session_key, t0, lap_start) -> dict[str, np.ndarray]:
+        m = ok & (data.race_id == session_key) & (data.lap < lap_start)
+        order = np.lexsort((data.lap[m], data.driver_id[m]))
+        cols = {
+            "driver_number": data.driver_id[m], "stint_number": stint_number[m],
+            "lap_number": data.lap[m], "compound_code": data.compound[m],
+            "tyre_age": data.tyre_age[m], "lap_duration": data.lap_time[m],
+        }  # fmt: skip
+        return {c: np.asarray(v[order], dtype=object) for c, v in cols.items()}
+
+    return read
+
+
 def targets(data: SyntheticRaceData, max_stint_lap: int) -> dict[str, np.ndarray]:
     """Scoring side: clean target laps of every origin's stint with its end type."""
     ok = clean(data)

@@ -155,6 +155,10 @@ def test_validate_rejects_invalid_m5_evaluation(evaluation, model, section, key,
         ("e1", "n_races", 20, "n_races"),
         ("e1", "history_races", 0, "history_races"),
         ("e1", "noise_sd", 0.0, "noise_sd"),
+        ("race_update_check", "seeds", 1, "seeds"),
+        ("race_update_check", "n_races", 20, "n_races"),
+        ("race_update_check", "race_trend_sd", 0.0, "race_trend_sd"),
+        ("race_update_check", "max_mae_ratio_shifted", 0.0, "max_mae_ratio_shifted"),
     ],
 )
 def test_validate_rejects_invalid_m5_model(evaluation, model, section, key, value, message):

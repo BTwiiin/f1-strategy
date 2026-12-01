@@ -56,6 +56,21 @@ min_tau2_races = 10            # per-race estimates needed for the between-race 
 bootstrap_samples = 100        # driver-block bootstrap of the current-race fit
 bootstrap_seed = 0
 
+[race_update_check]
+# Synthetic recovery check of B2 + race (modelling_plan.md, D18), approved before the run.
+# E1 design with per-race shifts drawn N(0, sd) per race; races 1-20 history only.
+seeds = 10                    # full check (script, recorded in modelling_plan.md)
+slow_test_seeds = 3           # the slow test runs the same assertions on fewer seeds
+n_races = 41
+history_races = 20
+noise_sd = 0.39               # N4 robust residual SD (s), as E1
+race_offset_sd = 0.15         # s/lap, per C-code
+race_degradation_sd = 0.01    # s/lap per lap of tyre age, per C-code
+race_trend_sd = 0.012         # s/lap (N3: tau of g about 0.014)
+# (a) per quantity kind, over updated origins: mean |updated - race truth| < mean |history - race truth|
+max_mae_ratio_shifted = 1.00   # (b) B2 + race MAE / B2 MAE, scored races, with shifts
+max_mae_ratio_unshifted = 1.01 # (c) the same without shifts
+
 [pit_loss]
 # D14: green-flag pit loss.
 reference_laps = 3             # clean laps on each side of the stop, same stint

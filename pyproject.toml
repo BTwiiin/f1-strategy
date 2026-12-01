@@ -38,5 +38,5 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "-m", "not slow"]
 markers = [
     "data: needs the local development database (data/dev.duckdb with M3 tables)",
-    "slow: slow acceptance test (E1 recovery of B2), run explicitly with -m slow",
+    "slow: slow acceptance or data test (E1, B2 + race recovery, real-data L6), run explicitly with -m slow",
 ]
