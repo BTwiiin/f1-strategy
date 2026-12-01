@@ -257,6 +257,10 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 
 - **Support:** the strategy layer uses support computed on the model's history sample (earlier dry races, race lap ≥ 6, as of the race start; the same as B1 and B2), not N1's counts, which are larger in 44 of 120 window × C-code cells of 2024.
 - **Tyre management:** model-implied comparisons are biased towards longer stints (E1, above).
+- **Long stints** (2024-outcome; first real run, `reports/m5_baselines.md`):
+  - The T1 window validates forecasts only up to stint lap 15, while the simulator applies the pace model over whole stints within support.
+  - M7 runs a descriptive long-stint check: the B2 forecast against the observed lap time at stint laps 16 up to the support limit, on 2024 long stints. Long stints are self-selected (survivor bias), and the check is reported with that caveat.
+  - B2's mean degradation-slope error in the first real run is −0.016 s/lap (90 % interval −0.032 to +0.001). Over a long stint it compounds in the same direction as the E1 tyre-management bias (degradation underestimated).
 
 ## Not decided here
 
