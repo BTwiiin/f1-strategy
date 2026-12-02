@@ -184,3 +184,59 @@ def test_m6_verdict_rule_values(evaluation):
         "b2_lap_error_threshold_s": 5.0,
         "max_stint_lap": 15,
     }
+
+
+def test_m6_model_spec_values(evaluation, model):
+    """M6 pre-registration (D30-D38 in modelling_plan.md): values as decided."""
+    gam = model["gam"]
+    assert (gam["age_constraint"], gam["lap_trend_constraint"]) == (
+        "zero_at_reference_age",
+        "sum_to_zero",
+    )
+    assert (gam["gcv_order"], gam["gcv_sweeps"], gam["extrapolation"]) == (
+        "age_by_ccode_then_lap",
+        2,
+        "linear_boundary_slope",
+    )
+    gbm = model["gbm"]
+    assert {k: gbm[k] for k in (
+        "target", "cv_folds", "fold_scheme", "objective", "huber_alpha_scale", "seed",
+        "deterministic", "num_threads", "min_training_rows", "min_early_stopping_races",
+    )} == {
+        "target": "cross_fitted_b2_residual", "cv_folds": 5, "fold_scheme": "contiguous_races",
+        "objective": "huber", "huber_alpha_scale": 1.345, "seed": 0, "deterministic": True,
+        "num_threads": 1, "min_training_rows": 2000, "min_early_stopping_races": 2,
+    }  # fmt: skip
+    f = model["features"]
+    assert {k: f[k] for k in (
+        "f3_gate_season", "f3_gate_bootstrap_quantile", "f3_gate_bootstrap_samples",
+        "f3_gate_seed", "f4_temperature_change_min", "f5_position_change_laps",
+    )} == {
+        "f3_gate_season": 2023, "f3_gate_bootstrap_quantile": 0.05,
+        "f3_gate_bootstrap_samples": 1000, "f3_gate_seed": 0,
+        "f4_temperature_change_min": 15, "f5_position_change_laps": 5,
+    }  # fmt: skip
+    assert model["gam_check"] == {
+        "seeds": 20, "slow_test_seeds": 3, "n_races": 41, "history_races": 20,
+        "noise_sd": 0.39, "parameter_tolerance_sd": 3.0, "max_mae_ratio_correct": 1.01,
+        "cliff_age": 10, "cliff_slope": 0.5,
+    }  # fmt: skip
+    assert model["gbm_check"] == {
+        "seeds": 10, "slow_test_seeds": 3, "n_races": 41, "history_races": 20,
+        "noise_sd": 0.39, "max_mae_ratio_null": 1.01, "n_teams": 10,
+        "team_degradation_sd": 0.02, "team_pattern_seed": 10000, "min_oracle_gain_share": 0.50,
+    }  # fmt: skip
+    assert evaluation["conformal"] == {
+        "score": "signed_error", "upper_index": "ceil", "lower_index": "floor",
+        "coverage_levels": [0.50, 0.90], "min_source_history_races": 10,
+    }  # fmt: skip
+
+
+def test_m6_gam_cliff_is_scored_and_observable(model):
+    """N5: the check's cliff lies inside the ages reached at stint laps <= max_stint_lap on a
+    new set and below every censoring age of the generator."""
+    from f1_strategy.synthetic.generator import SyntheticConfig
+
+    cliff = model["gam_check"]["cliff_age"]
+    assert cliff <= config.load("evaluation")["forecast"]["max_stint_lap"]
+    assert cliff < min(SyntheticConfig().censoring_age)

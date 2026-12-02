@@ -69,6 +69,15 @@ min_calibration_races = 5         # provisional
 quantiles = [0.05, 0.25, 0.75, 0.95]  # provisional: pinball loss
 parameter_bootstrap_samples = 200     # provisional: race-cluster bootstrap for strategy inputs
 
+[conformal]
+# D37, D38 (modelling_plan.md, M6 decisions). Calibration window and quantiles: [intervals].
+# D21: locked at the M6-S0b commit, before any M6 result; a change follows D21's record.
+score = "signed_error"            # provisional: one signed error per origin per stint lap
+upper_index = "ceil"              # provisional: ceil((n + 1) q)-th order statistic
+lower_index = "floor"             # provisional: floor((n + 1) q)-th order statistic
+coverage_levels = [0.50, 0.90]    # provisional: reported, never tuned
+min_source_history_races = 10     # provisional: a 2023 race is a source iff its B2 fit had this many earlier dry races
+
 [t2]
 # T2 normalisation: modelling_plan.md (D6).
 anchor_laps = 3                   # provisional: first clean laps at or after both minima

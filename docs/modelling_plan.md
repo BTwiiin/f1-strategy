@@ -338,7 +338,7 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 
 ## M6 decisions
 
-Pre-registered before any M6 result: verdict rules (D21–D29, D43, D45, D46). The model and feature specifications (D30–D42) follow in a second pre-registration commit, before the first M6 diagnostic (the non-dry origins check). Values are in `config/evaluation.toml` (`[d9]`, `[diagnostics]`). Provenance tags as above; *post-M5* means defined after the M5 2024 results were seen.
+Pre-registered before any M6 result, in two commits: the verdict rules (D21–D29, D43, D45, D46), then the model and feature specifications (D30–D42), the second before the first M6 diagnostic (the non-dry origins check). Values are in `config/evaluation.toml` (`[d9]`, `[diagnostics]`, `[conformal]`) and `config/model.toml` (`[gam]`, `[gbm]`, `[features]`, `[gam_check]`, `[gbm_check]`). The choices between options named below were made by the user before any M6 result. Provenance tags as above; *post-M5* means defined after the M5 2024 results were seen.
 
 **Recorded facts at this point.**
 - No per-race *paired* differences exist in the repository or reports; only per-race signed errors per model are published ([`reports/m5_baselines.md`](../reports/m5_baselines.md)).
@@ -377,6 +377,70 @@ Every M6 T1 model forecasts every row of the common scored set; otherwise the st
 
 ### D29 Non-dry origins (post-M5)
 B2 + race update rates are reported with dry-only denominators; the all-eligible figure is a labelled secondary.
+
+### D30 GAM implementation (structural; D7)
+- Huber IRLS with D4's k, on the within-driver-race transform as in B2; training sample as D16.
+- **Age term:** one cubic P-spline per supported C-code on ages 1…A_max(c), constrained to exactly 0 at the reference age (6, D1), with the δ_c contrasts as in B2.
+- **Trend term:** s(l) on race laps ≥ 6 with a sum-to-zero constraint over the training laps. Its linear part lies in the null space of the second-order penalty and replaces −g·l. `g_GAM` = minus the least-squares slope of the fitted s(l) over the training laps.
+- **Smoothing:** per-penalty coordinate GCV over the D7 grid, in a fixed order (age splines in C-code order, then s(l)), 2 sweeps.
+- **Beyond A_max(c):** linear continuation with the boundary slope of the age spline (chosen over falling back to B2's `d_c`). The share of target laps beyond A_max(c) is reported for every model.
+- Unsupported C-codes take the prior for unsupported compounds; μ̂ and its fallback as D16.
+- **Synthetic check** (`[gam_check]`, run once and recorded before any real GAM fit; E1 design): (a) on the linear generator, GAM MAE ≤ 1.01 × B2 MAE, and `g_GAM` and the age effect at every supported age within 3 seed-replication SDs of the truth, with seed-mean bias ≤ 3 SD/√seeds; (b) with a cliff at age 10 (inside the ages scored at stint laps ≤ 15, below every censoring age) and an extra slope of 0.5 s/lap per lap (the generator default; an implementation check, so the signal is clearly detectable), GAM MAE < B2 MAE and a smaller mean age-effect error than B2's at ages ≥ 10; (c) the tyre-management bias and the λ chosen per window are recorded, not asserted. The 1.01 ratio is a declared value. If the check fails, it is reported and M6 stops; tolerances and signal sizes never change after the run. A code change is allowed only for a demonstrated implementation bug, and the rerun is recorded beside the failed run, as for the B2 + race recovery check in M5.
+
+### D31 GBM training target (structural; D8)
+- **D8 literally:** race-cross-fitted out-of-fold B2 residuals. K = 5 contiguous race folds by race order within the training window, an implementation choice within D8.
+- **Target:** for each clean training lap at race lap ≥ 6 (the B2 sample), lap time − (μ_ir + δ_c + d_c (a − 6) − g · l), with δ, d and g from the B2 fit on the other folds, and μ_ir the Huber location of the driver's partial residuals in that race under those parameters.
+- Laps on a C-code unsupported in their fold's fit are dropped from the targets and counted.
+- **As-of features:** every feature of a training row is computed as of that row's stint start (stint 1: the race start); every history-derived feature as of that row's race start.
+- **Loss and determinism:** Huber, alpha = 1.345 × the robust SD of the targets; deterministic, one thread, seed 0.
+- **Minimum training data:** at least 2,000 rows and 2 early-stopping races; otherwise the GBM equals B2 for that window, and the window is counted.
+- **Synthetic check** (`[gbm_check]`, run once and recorded before any real GBM fit; E1 design): (a) on a generator without residual structure, GBM MAE ≤ 1.01 × B2 MAE; (b) with a per-team degradation shift (10 teams, SD 0.02 s/lap per lap of tyre age) and F3a as the only group, the GBM recovers at least half of the oracle gain (oracle = B2 plus the true team shift). The team shifts are one fixed pattern, drawn once and shared by all seeds, so the seed replication measures detectability rather than the draw of the signal; the size is the one at which the oracle gain is at least 5 seed SDs with a margin for the 50 % recovery requirement (13.1 SDs, gain about 0.028 s, from the generator alone). The share 0.50 and the 1.01 ratio are declared values; they cannot be derived from the generator's parameters without running the check. If the check fails, it is reported and M6 stops; tolerances and signal sizes never change after the run. A code change is allowed only for a demonstrated implementation bug, and the rerun is recorded beside the failed run, as for the B2 + race recovery check in M5.
+- **Disclosure:** the in-race μ_ir absorbs the driver's level in each training race, so this GBM is not expected to correct the level error of μ̂ at t0 (the post-stop bias). A target built from walk-forward forecast errors was considered and is not used in M6 in any form; it would be a post-M5 amendment of D8.
+
+### D32 GBM base features (structural)
+Exactly B2's inputs: C-code index, target tyre age and target race lap (D16 forecast). Nothing else enters except through an admitted feature group.
+
+### D33 Feature-group contents (structural)
+- **F1:** `new_set`, `tyre_age_at_start`.
+- **F2:** the D3 shrunk circuit and season deviations of g and of `d_c`, gated by both D3 conditions. **Not admitted to the GBM** ("untestable in development"): computed as of each training row, it is constant on almost all rows, since the gate opens only in the last three 2024 windows.
+- **F3a:** the empirical-Bayes team × C-code degradation deviation; **F3b:** its driver analogue, tested only if F3a is kept. Both only if the D35 gate admits F3.
+- **F4:** the last track temperature before t0, and its change against the last record at or before t0 − 15 minutes.
+- **F5:** the last gap to the car ahead before t0, and the position change over the 5 laps before t0. These are pre-stop values; the post-stop gap is unknown at t0 (a stated limitation).
+- **F6:** the practice long-run slope (same C-code), the compound-matched qualifying gap, and the ATA flag.
+- Missing values stay missing. Every value is as of the row's own checkpoint (D31).
+
+### D34 Ablation (structural; D9)
+- Forward in `group_order` over the admitted groups: F1, F3a (then F3b), F4, F5, F6. The reference is GBM(base + kept groups); a group is kept iff it passes D9 against that reference.
+- The GBM-base − B2 difference is printed with every group verdict.
+- The final GBM(base + kept) gets the D24 rung verdict and is labelled post-selection (its groups were chosen on 2024). GBM-base against the incumbent is descriptive.
+- If the GBM is not retained, no feature group is retained.
+
+### D35 F3 gate (2023-outcome)
+Between-team variance τ²_team of team × C-code degradation deviations from the pooled `d_c`, by method of moments on 2023 only, as the D3 estimator. F3 is tested iff the 5 % race-bootstrap quantile of τ²_team is above zero; otherwise F3 is recorded "not admitted (gate)" and skipped. Team lineage across seasons comes from a reference table with a source.
+
+### D36 No combination (structural)
+B2 + race is not combined with the GAM or the GBM in M6.
+
+### D37 Conformal intervals (structural; D5)
+- One signed error per origin per stint lap j; calibration on the origins of the 10 most recent source races before the target race, with at least 5 (D5, `[intervals]`).
+- Quantiles at 0.05, 0.25, 0.75, 0.95: the ⌈(n + 1) q⌉-th order statistic for the upper and the ⌊(n + 1) q⌋-th for the lower ones; an index out of range gives an infinite bound, counted.
+- Coverage of the 50 % and 90 % intervals and pinball loss are reported pooled over stint laps ≤ h for each horizon, and by compound and race. Races with too few source races get no interval and are counted. Nothing is tuned to coverage.
+- Models: B2, the final T1 model, and B2 + race if its increment passed.
+
+### D38 Source races (structural)
+A 2023 race is a calibration source iff its B2 fit had at least 10 earlier dry races (chosen over 5). Source forecasts of the GAM and GBM follow their own rules, the GBM's D31 minimum included. The distribution of source-history sizes is reported. 2023 errors are never reported as metrics.
+
+### D39 Joint parameter bootstrap (structural; specification for M7)
+Race-cluster resampling of the training races, B = 200 (D5), fixed seed; one index matrix per window shared by the pace parameters and the D14 pit loss; sample ID = b; a draw that fails in any component is dropped in every component and counted. Implemented in M7, where the strategy layer consumes it.
+
+### D40 T2 (structural; D6)
+Models B0 (flat), B1, B2 and the GAM; targets after the D6 anchor through the end of the stint; stint 1 reported separately with the anchor noise floor. **Descriptive only**, no D9 verdict. Leakage test L13 applies to the un-normalised profile; the anchor normalisation is a declared retrospective step that uses only the anchor laps.
+
+### D41 Leave-one-circuit-out (structural; development only)
+Strict for B2, the GAM and the final GBM: the history, the GBM cross-fits, its training rows and every history-derived feature exclude all races at the target circuit; pit loss takes the global path. Descriptive, no verdict.
+
+### D42 Early origins (post-M5)
+Every M6 comparison is also reported by origin start-lap band (1–15, 16–30, 31–45, 46+). Pre-race information enters only through F6 and T2; no practice-based parameter update is a variant in M6.
 
 ### D43 Multiplicity (structural)
 No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM against B0, B1 and B2, at most 6 feature groups, and the final GBM against B0, B1, B2 and the GAM. The count is reported with every verdict table; the final GBM verdict is labelled post-selection.
