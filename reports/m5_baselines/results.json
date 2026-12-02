@@ -1962,7 +1962,7 @@
     "runner_tracked": false
   },
   "report_provenance": {
-    "head": "d0f88d559cfdaaa167b03840734bebc7eea50933",
+    "head": "ae299e7f1f6531079b9fba88c5674a68d8b2199b",
     "tracked_tree_clean": true,
     "runner_tracked": true
   },
@@ -3995,7 +3995,7 @@
   },
   "pit_loss": {
     "provenance": {
-      "head": "d0f88d559cfdaaa167b03840734bebc7eea50933",
+      "head": "ae299e7f1f6531079b9fba88c5674a68d8b2199b",
       "tracked_tree_clean": true,
       "runner_tracked": true
     },
@@ -4366,6 +4366,50 @@
       },
       "mean": 23.840802445302447,
       "sd": 6.994043218607276
+    },
+    "lowest_stop": {
+      "session_key": 9496,
+      "driver_number": 27,
+      "loss": -5.348166666666657,
+      "in_lap": {
+        "pit_lap": 5,
+        "pit_time": 101.491,
+        "reference_laps": [
+          4,
+          3
+        ],
+        "reference_times": [
+          100.374,
+          153.011
+        ],
+        "field_medians": [
+          99.042,
+          153.011
+        ],
+        "contribution": -25.201499999999996
+      },
+      "out_lap": {
+        "pit_lap": 6,
+        "pit_time": 117.275,
+        "reference_laps": [
+          7,
+          8,
+          9
+        ],
+        "reference_times": [
+          96.751,
+          97.616,
+          97.898
+        ],
+        "field_medians": [
+          98.2885,
+          98.207,
+          98.233
+        ],
+        "contribution": 19.85333333333334
+      },
+      "lap_before_window": 2,
+      "lap_before_window_reason": "red_flag"
     }
   }
 }
