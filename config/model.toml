@@ -77,6 +77,16 @@ reference_laps = 3             # clean laps on each side of the stop, same stint
 min_reference_laps = 2
 min_stops_for_error = 5        # races with fewer usable stops are not scored
 
+[pit_loss_check]
+# Synthetic recovery check of the D14 pit-loss estimator (modelling_plan.md), approved before
+# the run. E1 design; races 1-20 history only.
+seeds = 20
+n_races = 41
+history_races = 20
+noise_sd = 0.39                # N4 robust residual SD (s), as E1
+exact_tolerance_s = 1e-9       # (a) noise-free: loss = true pit loss + analytic tyre and trend terms
+max_abs_bias_s = 0.15          # (b) |mean(global median estimate - true pit loss)|, races 21-41
+
 [e1]
 # E1 acceptance of B2 on the generator (modelling_plan.md).
 seeds = 20

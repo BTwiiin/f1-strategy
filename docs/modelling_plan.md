@@ -171,6 +171,17 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
 - **Pit-loss error** ([`evaluation.md`](evaluation.md#metrics-and-baselines)): estimate minus the median of the race's own usable stops, for races with at least 5 usable stops; other races are reported as not scored. Errors are reported separately for circuit and global estimates.
 - **Global fallback is flagged *unsupported*:** when the estimate is the global median (no usable stop at the circuit in earlier races, in practice no earlier edition), the value is flagged *unsupported* in every output that uses it, as forecasts from the prior for unsupported compounds are. In the parameter interface it carries `fallback_level["pit_loss"] = "global"` (`parameters.py`). The flag is on the value; it does not change the plan support labels of [`evaluation.md`](evaluation.md#data-support), which feed the feasibility gate fixed at M0.
 - **Rationale:** no model and no `g` enter, so the estimate is the same at every point of the common-trend grid. The trend cancels to first order; the remaining bias, of order 2 × (old minus new tyre slope), is about ±0.1 s. The median guards against stops with penalties or slow service, which are not filtered.
+- **Implementation note** (fixed after the first real B0–B2 and B2 + race errors, before any real pit-loss number):
+  - **Reference window:** "1–3 laps before/after" is fixed: laps in_lap − 1…−3 and out_lap + 1…+3 that are clean and in the stint of the pit lap they stand in for. A lap outside the window never replaces a missing one.
+  - **Earlier races:** all earlier dry races, 2023 and 2024 alike, as in B2's history (as of the target race's start). The global median pools all of them.
+  - **Unusable stops:** a stop is unusable if it has fewer than 2 clean laps in either window, for example a short stint or an immediate second stop.
+  - **Scored season:** only 2024 is scored; 2023 is history.
+  - **Naive comparison (descriptive):** for the same scored races, the report also gives the error of a naive estimate, the global median of all earlier usable stops for every race, per race and in summary, beside the D14 estimate. It shows how much the same-circuit history adds and decides nothing.
+- **Synthetic recovery check** (`synthetic/pit_loss_recovery.py`, `tests/test_pit_loss.py`; criteria in `config/model.toml`, `[pit_loss_check]`, approved before the run): passed.
+  - **(a) Without noise,** every usable stop's loss equals the true pit loss (21 s) plus its analytic tyre and trend terms K_in (d_old − G) − K_out (d_new − G), where K_in and K_out are the mean offsets of the reference laps used. 1,351 of 1,473 generated stops are usable; the largest deviation is 4·10⁻¹⁴ s (tolerance 10⁻⁹ s).
+  - **(b) With noise** (E1 design, 0.39 s, 20 seeds, races 21–41), the mean error of the global median estimate is −0.005 s (limit ±0.15 s).
+  - **Recorded, not asserted:** the SD of that error over races and seeds is 0.022 s, and the per-stop loss SD is 0.64 s.
+  - The generator's races are distinct circuits, so every estimate there is global; the circuit path is tested on constructed data. The generator has no penalties, slow stops or traffic, so this check bounds the estimator's own bias, not the real spread.
 
 ### D15 Baseline B1
 - B0 is the mean of the driver's last 3 clean laps known at t0 ([`forecasting.md`](forecasting.md#model-ladder)).

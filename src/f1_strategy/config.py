@@ -148,6 +148,12 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     _positive_int(e1, "e1", "history_races")
     _positive_int(e1, "e1", "n_races", minimum=e1["history_races"] + 1)
     _check(e1["noise_sd"] > 0, "e1.noise_sd", "must be positive")
+    pc = model["pit_loss_check"]
+    _positive_int(pc, "pit_loss_check", "seeds", minimum=2)
+    _positive_int(pc, "pit_loss_check", "history_races")
+    _positive_int(pc, "pit_loss_check", "n_races", minimum=pc["history_races"] + 1)
+    for key in ("noise_sd", "exact_tolerance_s", "max_abs_bias_s"):
+        _check(pc[key] > 0, f"pit_loss_check.{key}", "must be positive")
     rc = model["race_update_check"]
     _positive_int(rc, "race_update_check", "seeds", minimum=2)
     _positive_int(rc, "race_update_check", "slow_test_seeds")

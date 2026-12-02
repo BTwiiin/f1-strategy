@@ -122,6 +122,25 @@ def race_laps(data: SyntheticRaceData, first_training_race_lap: int):
     return read
 
 
+def pit_tables(data: SyntheticRaceData) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """Stops and laps in the pit-loss core's format (forecast/pit_loss.py): every stop is a
+    usable candidate (no neutralisation in the generator); pit laps are timed and green."""
+    stint_number = np.zeros(data.lap.size, dtype=int)
+    stops: dict[str, list] = {"session_key": [], "driver_number": [], "in_lap": [], "out_lap": []}
+    for race, driver, k, rows in _stints(data):
+        stint_number[rows] = k
+        if k >= 2:
+            first = int(data.lap[rows].min())
+            for c, v in zip(stops, (race, driver, first - 1, first), strict=True):
+                stops[c].append(v)
+    laps = {
+        "session_key": data.race_id, "driver_number": data.driver_id, "lap_number": data.lap,
+        "stint_number": stint_number, "lap_duration": data.lap_time, "clean": clean(data),
+        "pit_lap_ok": np.ones(data.lap.size, dtype=bool),
+    }  # fmt: skip
+    return {c: np.array(v) for c, v in stops.items()}, laps
+
+
 def targets(data: SyntheticRaceData, max_stint_lap: int) -> dict[str, np.ndarray]:
     """Scoring side: clean target laps of every origin's stint with its end type."""
     ok = clean(data)
