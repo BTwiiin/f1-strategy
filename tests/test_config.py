@@ -168,3 +168,19 @@ def test_validate_rejects_invalid_m5_model(evaluation, model, section, key, valu
     bad[section][key] = value
     with pytest.raises(ValueError, match=message):
         config.validate(evaluation, bad)
+
+
+def test_m6_verdict_rule_values(evaluation):
+    """M6 pre-registration (D22, D28 in modelling_plan.md): values as decided."""
+    assert evaluation["d9"] == {
+        "first_half_rounds": [1, 12],
+        "second_half_rounds": [13, 24],
+        "sign_horizon": 10,
+        "zero_is_same_sign": False,
+    }
+    assert evaluation["diagnostics"] == {
+        "top_k": 10,
+        "robust_z_scale": 1.4826,
+        "b2_lap_error_threshold_s": 5.0,
+        "max_stint_lap": 15,
+    }

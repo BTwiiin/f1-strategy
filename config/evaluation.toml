@@ -45,6 +45,22 @@ censoring_common_window = 5       # provisional: stint laps
 bootstrap_samples = 1000          # provisional: race-cluster bootstrap (all intervals, D19)
 bootstrap_seed = 0                # provisional
 
+[d9]
+# D22 (modelling_plan.md, M6 decisions).
+# D21: locked at the M6-S0a commit, before any M6 result; a change follows D21's record.
+first_half_rounds = [1, 12]       # provisional: 2024 rounds by event order
+second_half_rounds = [13, 24]     # provisional
+sign_horizon = 10                 # provisional: per-race sign of the paired pooled MAE difference
+zero_is_same_sign = false         # provisional: a zero difference counts as not the same sign
+
+[diagnostics]
+# D28 extreme per-origin errors: a detector only (no exclusion, no metric change).
+# D21: locked at the M6-S0a commit, before any M6 result; a change follows D21's record.
+top_k = 10                        # provisional: origins listed per model
+robust_z_scale = 1.4826           # provisional: robust z = (MAE - median) / (scale * MAD)
+b2_lap_error_threshold_s = 5.0    # provisional: B2 target laps listed above this |error|
+max_stint_lap = 15                # provisional: per-origin MAE over targets at stint laps <= this
+
 [intervals]
 # Interval method: modelling_plan.md (D5). Coverage is an empirical calibration objective.
 method = "split_conformal"        # provisional

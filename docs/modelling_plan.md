@@ -336,6 +336,58 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 
 **Unsupported compounds in 2024 (correction).** An earlier version of this note said the prior for unsupported compounds never fires in 2024. That conflated "has history" with "supported". A C-code is unsupported in a race's training window when `A_max` is None on the B2 history sample ([`evaluation.md`](evaluation.md#data-support)); the flag is per origin and from support alone, and the prior then applies to B1 and B2 (an unsupported C-code is not fitted, D16). In 2024 it fires for 3 eligible origins, all C5 (SOFT) at races 9515 and 9523: C5 has history there but fewer than 10 stints at every tyre age. The prior is tested on synthetic data; 3 origins cannot validate it in development, and they are reported as their own row.
 
+## M6 decisions
+
+Pre-registered before any M6 result: verdict rules (D21–D29, D43, D45, D46). The model and feature specifications (D30–D42) follow in a second pre-registration commit, before the first M6 diagnostic (the non-dry origins check). Values are in `config/evaluation.toml` (`[d9]`, `[diagnostics]`). Provenance tags as above; *post-M5* means defined after the M5 2024 results were seen.
+
+**Recorded facts at this point.**
+- No per-race *paired* differences exist in the repository or reports; only per-race signed errors per model are published ([`reports/m5_baselines.md`](../reports/m5_baselines.md)).
+- The h = 10 intervals of B1 − B0 (−0.017 s, −0.080 to +0.046) and of B2 + race − B2 (−0.036 s, −0.074 to +0.002) already contain 0. Both fail D9's interval condition, so these two verdicts are predetermined; M6 reproduces them under the rules below and reports them as predetermined.
+
+### D21 M6 freeze (structural)
+Every D22–D46 setting is frozen at its pre-registration commit, before any M6 result; the model and feature specifications are committed before the first M6 diagnostic. A later change is recorded with what had been seen and why, as in the D18 rule history.
+
+### D22 D9 stability, operational (post-M5)
+- The halves are 2024 rounds 1–12 and 13–24, by event order.
+- The per-race sign is that of the paired pooled MAE difference at h = 10.
+- Races without h = 10 targets are left out.
+- A zero difference counts as not the same sign.
+
+### D23 Practical-gain floor (post-M5)
+`max(0.01 s, 0.10 × (B2_MAE − 0.43 s))`, one constant for all M6 verdicts. `B2_MAE` = 0.6597 s, the M5 S7 B2 pooled MAE at h = 10 on the D17 common set (after the restart-lap erratum). Floor = max(0.01, 0.10 × 0.2297) = **0.0230 s**.
+
+### D24 Ladder chain (post-M5)
+- Ladder: B0 < B1 < B2 < GAM < GBM. A rung is retained iff it passes D9 against every model below it, whatever those models' own verdicts ([`forecasting.md`](forecasting.md#model-ladder)). D20 keeps B2 as the structural base.
+- The D12 increment (B2 + race) is judged only against B2 and is not a ladder model. The GAM and GBM against B2 + race are descriptive.
+- The final T1 model is the highest retained rung; if none is retained above B2, it is B2, or B2 + race if the increment passed. If both B2 + race and a higher rung pass, the higher rung is final and B2 + race is reported beside it.
+
+### D25 Non-inferiority labelling (structural, D19)
+Every comparison reports its own SDs and always carries the D19 *underpowered* label. A non-inferiority failure is a D9 failure.
+
+### D26 No rescue for B2 + race (post-M5)
+One verdict on the M5 S8 forecasts with the locked `[race_update]` and `[metrics]`: no other bootstrap size, seed, interval level, subset or D18 setting. "Borderline" is reported, never acted on.
+
+### D27 Common-set invariance (structural, D17)
+Every M6 T1 model forecasts every row of the common scored set; otherwise the stage stops and is reported. The set is never shrunk.
+
+### D28 Extreme per-origin errors and errata (post-M5)
+- **List:** per model on the common set, the 10 origins with the highest MAE over their targets at stint laps ≤ 15, each with robust z = (MAE − median) / (1.4826 × MAD); plus every B2 target lap with |error| > 5 s. Columns: keys, start lap, number of targets, end type, μ fallback, unsupported flag, and the B0 laps with their exclusion reasons.
+- **Detector only:** no exclusion, no metric change.
+- **Errata:** opened only on record-level evidence independent of forecast errors (timing, race control, pit and stint records), applied to every rung at once. An erratum after any verdict triggers a rerun of every verdict, with the earlier verdicts reported beside the new ones.
+
+### D29 Non-dry origins (post-M5)
+B2 + race update rates are reported with dry-only denominators; the all-eligible figure is a labelled secondary.
+
+### D43 Multiplicity (structural)
+No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM against B0, B1 and B2, at most 6 feature groups, and the final GBM against B0, B1, B2 and the GAM. The count is reported with every verdict table; the final GBM verdict is labelled post-selection.
+
+### D45 Power reporting (post-M5)
+- Per comparison: the paired SDs at h = 5, 10 and 15; MDE = max(floor, 1.645 × SD₁₀) + 0.842 × SD₁₀; and the non-inferiority pass probability at zero true change, Φ(Δ_NI / SD − 1.645). Nothing acts on these figures; the margin never changes (D19).
+- **Expectation, stated in advance.** At SD₁₀ = 0.023 s (B2 + race − B2 in M5) the MDE is about 0.057 s; a true gain equal to the floor passes the interval condition with probability about 0.26; each non-inferiority arm at zero change passes with probability about 0.10–0.11 (SD 0.026–0.023 s). Feature groups whose M4 context size is below the MDE (F4: about 0.004 s/°C over about 4 °C, so about 0.016 s; context under D9) are expected not to pass.
+
+### D46 Artefact pins and the M6 guard (structural)
+The sha256 of every M5 artefact that M6 reads is recorded. The M6 runner uses the development role only, refuses on a hash mismatch, and refuses if a locked file changed since its lock commit, with per-stage allow-lists for code written after the pre-registration commits.
+
 ## M3 limitations
 
 | Limitation | Resolution |
