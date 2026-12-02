@@ -800,6 +800,43 @@ def _own_pit_tables(acc: Access, season: int):
     return out
 
 
+def _lowest_stop(acc: Access, stops, laps, loss, cfg: PitLossConfig) -> dict:
+    """Descriptive detail of the stop with the lowest loss: both sides, the reference laps
+    against the field median at the same race lap, and the classification of the lap before
+    the in-lap window."""
+    k = int(np.nanargmin(loss))
+    sk, drv, a, b = (int(stops[c][k]) for c in ("session_key", "driver_number", "in_lap",
+                                                  "out_lap"))  # fmt: skip
+    m = laps["session_key"].astype(int) == sk
+    lap_no, dur = laps["lap_number"][m].astype(int), laps["lap_duration"][m]
+    mine = m & (laps["driver_number"].astype(int) == drv)
+    row = {int(n): i for n, i in zip(laps["lap_number"][mine], np.flatnonzero(mine), strict=True)}
+
+    def side(pit, offsets):
+        stint = laps["stint_number"][row[pit]]
+        refs = [pit + o for o in offsets if (pit + o) in row and laps["clean"][row[pit + o]]
+                and laps["stint_number"][row[pit + o]] == stint]  # fmt: skip
+        times = [float(laps["lap_duration"][row[n]]) for n in refs]
+        field = [float(np.median([float(x) for x, n2 in zip(dur, lap_no, strict=True)
+                                  if n2 == n and x is not None])) for n in refs]  # fmt: skip
+        pit_time = float(laps["lap_duration"][row[pit]])
+        return {"pit_lap": pit, "pit_time": pit_time, "reference_laps": refs,
+                "reference_times": times, "field_medians": field,
+                "contribution": pit_time - float(np.mean(times))}  # fmt: skip
+
+    w = cfg.reference_laps
+    before = side(a, range(-1, -w - 1, -1))
+    after = side(b, range(1, w + 1))
+    first_ref = min(before["reference_laps"])
+    reason = acc.con.sql(
+        "SELECT exclusion_reason FROM laps_final WHERE session_key = $s AND driver_number = $d "
+        "AND lap_number = $n", params={"s": sk, "d": drv, "n": first_ref - 1},
+    ).fetchall()  # fmt: skip
+    return {"session_key": sk, "driver_number": drv, "loss": float(loss[k]), "in_lap": before,
+            "out_lap": after, "lap_before_window": first_ref - 1,
+            "lap_before_window_reason": reason[0][0] if reason else None}  # fmt: skip
+
+
 def _error_summary(err: list[float]) -> dict:
     e = np.array(err, dtype=float)
     if not e.size:
@@ -836,9 +873,10 @@ def stage_p() -> None:
     try:
         stops, laps = _own_pit_tables(acc, SEASON)
         dry = dict(acc.con.sql("SELECT session_key, dry FROM race_eligibility").fetchall())
+        loss = stop_losses(stops, laps, pcfg)
+        lowest = _lowest_stop(acc, stops, laps, loss, pcfg)
     finally:
         acc.close()
-    loss = stop_losses(stops, laps, pcfg)
     rows, not_scored = [], []
     for sk in races:
         own = loss[(stops["session_key"].astype(int) == sk) & np.isfinite(loss)]
@@ -886,6 +924,7 @@ def stage_p() -> None:
             "mean": float(usable.mean()),
             "sd": float(usable.std(ddof=1)),
         },  # fmt: skip
+        "lowest_stop": lowest,
     }
     _dump("pit_loss_results.json", res)
     allres = _load("results.json")
@@ -1339,6 +1378,17 @@ def _render_pit_loss(p: dict) -> list[str]:
           f"{s['mean']:.2f}, SD {s['sd']:.2f}.", "",
           "| min | 10 % | 25 % | median | 75 % | 90 % | max |", "|---|---|---|---|---|---|---|",
           "| " + " | ".join(f"{v:.2f}" for v in q) + " |", ""]  # fmt: skip
+    lo = p["lowest_stop"]
+    i, o = lo["in_lap"], lo["out_lap"]
+    refs = ", ".join(f"lap {n} {t:.1f} s (field median {f:.1f} s)" for n, t, f in
+                     zip(i["reference_laps"], i["reference_times"], i["field_medians"],
+                         strict=True))  # fmt: skip
+    L += [f"Lowest per-stop loss: {lo['loss']:.2f} s, race {lo['session_key']}, driver "
+          f"{lo['driver_number']}, in-lap {i['pit_lap']} / out-lap {o['pit_lap']}. In-lap side "
+          f"{i['contribution']:+.1f} s against reference {refs}; out-lap side "
+          f"{o['contribution']:+.1f} s. Lap {lo['lap_before_window']}, before the in-lap "
+          f"window, is classified `{lo['lap_before_window_reason']}`. Descriptive; D14 is "
+          "unchanged.", ""]  # fmt: skip
     return L
 
 

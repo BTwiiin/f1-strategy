@@ -77,7 +77,7 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
 - Every excluded lap has a reason.
 - Coverage is reported by race, driver and compound.
 
-### M4. Exploratory analysis (2023–2024 only)
+### M4. Exploratory analysis (2023–2024 only) (done)
 
 **Deliverables:**
 - **Topics:**
@@ -99,7 +99,7 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
 - `modelling_plan.md` is committed before any model-comparison result is computed.
 - All reads go through the development access layer.
 
-### M5. Forecasting harness and baselines
+### M5. Forecasting harness and baselines (done)
 
 **Deliverables:**
 - The T1 origin table with features as of `t0`.
@@ -111,7 +111,10 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
 
 **Acceptance:**
 - P1 metrics, with coverage and the censoring diagnostic, are reported for 2024.
+  - Met in [`reports/m5_baselines.md`](reports/m5_baselines.md): coverage in section b, the metrics and censoring diagnostic in section d (B0–B2) and S8 (B2 + race).
 - Leakage tests cover every feature.
+  - Met by L1–L11, all implemented ([`docs/evaluation.md`](docs/evaluation.md), leakage tests table).
+  - Every origin-table column (L1), every rung (L2, L6) and the pit-loss estimate (L10) are covered. M5 builds no feature group as a model; the F1 inputs are origin-table columns.
 
 ### M6. Model comparison, ablation and uncertainty
 

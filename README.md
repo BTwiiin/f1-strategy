@@ -18,7 +18,19 @@ Predictive accuracy, model-implied strategy comparisons and empirically verifiab
 
 ## Status
 
-Done: evaluation contract (M0, revised), synthetic core (M1), OpenF1 ingestion with a cutoff-gated access layer (M2), canonical clean laps and coverage (M3), exploratory analysis of 2023–2024 and the modelling plan (M4). Next: forecasting harness and baselines (M5).
+Done: evaluation contract (M0, revised), synthetic core (M1), OpenF1 ingestion with a cutoff-gated access layer (M2), canonical clean laps and coverage (M3), exploratory analysis of 2023–2024 and the modelling plan (M4), forecasting harness and baselines (M5). Next: model comparison, ablation and uncertainty (M6).
+
+**M5 results** (2024 walk-forward, 2023 as history; [`reports/m5_baselines.md`](reports/m5_baselines.md)). On one common scored set of 7,423 target laps in 21 dry races, the pooled MAE at h = 10 stint laps is:
+- B0 (persistence): 1.424 s;
+- B1 (compound × tyre-age table): 1.406 s;
+- B2 (structural model): 0.660 s;
+- B2 + race (B2 updated with the current race's laps): 0.624 s. The paired B2 + race − B2 difference is −0.036 s, with a 90 % race-cluster interval of −0.074 to +0.002 s.
+
+The green-flag pit-loss estimate, scored against each race's own stops, has a mean absolute error of:
+- 0.77 s on 15 races with same-circuit history (a global median would give 1.53 s on the same races);
+- 3.17 s on the 5 races that fall back to the global median.
+
+These are descriptive results; keep or drop decisions are taken in M6.
 
 - [`docs/scope.md`](docs/scope.md), [`docs/forecasting.md`](docs/forecasting.md), [`docs/evaluation.md`](docs/evaluation.md): contract.
 - [`docs/modelling_plan.md`](docs/modelling_plan.md): data-dependent modelling decisions, with evidence from the [`notebooks/`](notebooks).

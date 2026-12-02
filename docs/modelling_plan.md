@@ -362,6 +362,41 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
   - M7 runs a descriptive long-stint check: the B2 forecast against the observed lap time at stint laps 16 up to the support limit, on 2024 long stints. Long stints are self-selected (survivor bias), and the check is reported with that caveat.
   - B2's mean degradation-slope error in the first real run is −0.016 s/lap (90 % interval −0.032 to +0.001). Over a long stint it compounds in the same direction as the E1 tyre-management bias (degradation underestimated).
 
+## Open items after M5
+
+Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes above.
+
+**M6**
+- **First task: data quality (M3 erratum).** A standing-restart lap after a red flag is classified clean: 2024 Japan, lap 3, 16 of 18 drivers.
+  - **Where it can enter:** B0's last three laps, the μ fallback, pit-loss reference laps, and the M4 early-lap evidence (D2). B2's history is unaffected (race lap ≥ 6).
+  - **Counts in 2023–2024** (before the fix):
+    - 97 first laps after a red flag, in 4 races; 16 are classified clean, all at 2024 Japan lap 3 (the other three races' restart laps are already excluded);
+    - 2 eligible origins have one among their B0 laps or their μ-fallback laps (1 and 2 respectively);
+    - 2 of 970 usable stops have one in a pit-loss reference window.
+  - **Fix, by principle:** the first lap after a red-flag restart is excluded like race lap 1.
+  - **After the fix:** rerun the S7, S8 and S10 stages and report the old and new numbers side by side.
+- **B2 + race is borderline.** The paired B2 + race − B2 MAE difference has a 90 % interval that touches 0 at every horizon (−0.031 to −0.037 s; upper bounds +0.002 to +0.010 s). Its verdict is taken under D9 with that interval.
+- **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.046 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
+- **Post-stop level error is still positive:** +0.18 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.
+- **Early origins almost never update:** 2 of the 164 eligible origins starting at laps 1–15 get any update. There, pre-race information is the only route to race-specific parameters.
+- **Team degradation:** check team-level degradation before fixing F3.
+
+**M7**
+- **Support:** the strategy layer uses support computed on the model's history sample (Notes for M7).
+- **Tyre management** biases model-implied comparisons towards fewer stops (E1).
+- **Long stints:** a descriptive check beyond stint lap 15 (Notes for M7).
+- **In-race decisions:** whether race-updated parameters (D18) are used for them.
+- **Pit loss is unsupported** (global median) at 5 of the 24 2024 events. Its errors there are the largest: Imola −5.4 s (no earlier edition) and Singapore −7.1 s (21 of the 25 tyre stops of 2023 were under SC/VSC or red flag, and none of the rest was usable). The green-flag rule leaves the least history at circuits prone to neutralisations.
+- **Structural pit-loss estimate known before the race** (provenance: idea after viewing the S10 2024 results).
+  - Form: loss ≈ a + b × (pit-lane length / pit speed limit), calibrated on earlier races, optionally plus team stationary time.
+  - It needs a reference table of pit-lane length and speed limit per circuit, with source and availability date.
+  - Main purpose: circuits without same-circuit history (5 in 2024, MAE 3.17 s).
+  - It is reported beside D14 on 2024 and tested on 2025.
+
+**M8**
+- **B2 convergence robustness** before the holdout freeze (below).
+- **New compounds in 2025:** support, the prior for unsupported compounds, and B2 + race updates on them.
+
 ## Known risks before the holdout freeze
 
 - **B2 history fit can fail to converge.**
