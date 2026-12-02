@@ -411,6 +411,49 @@ def test_red_flag_and_restart_lap(tmp_path, references):
     acc.close()
 
 
+LAP1_RESTART = 170  # standing restart after a red flag during lap 1
+
+
+def lap1_red_flag_api() -> dict:
+    """Red flag during lap 1 (45 s), lap 2 is the red-flag lap, standing restart at 170 s.
+    As at 2024 Suzuka and Monaco, OpenF1 restamps every lap 1 with the restart time."""
+    api = rich_api()
+    race = (("session_key", RACE),)
+    for lap in api[("laps", race)]:
+        if lap["lap_number"] == 1:
+            lap["date_start"] = ts(LAP1_RESTART)
+    base = {"session_key": RACE, "meeting_key": 1, "category": "Flag", "sector": None}
+    api[("race_control", race)] += [
+        {**base, "date": ts(45), "flag": "RED", "scope": "Track", "message": "RED FLAG",
+         "lap_number": 1},
+        {**base, "date": ts(45.5), "flag": None, "scope": None, "message": "SESSION ABORTED",
+         "lap_number": 1},
+        {**base, "date": ts(LAP1_RESTART), "flag": None, "scope": None,
+         "message": "SESSION STARTED", "lap_number": 2},
+    ]  # fmt: skip
+    return api
+
+
+def test_restart_after_lap1_red_flag_with_restamped_lap1(tmp_path, references):
+    acc = Access("dev", _build(tmp_path, lap1_red_flag_api(), references, "red1"), dev_seasons=DEV)
+    for d in (1, 2, 3):
+        r = reasons(acc, d)
+        assert (r[1], r[2], r[3]) == ("first_lap", "red_flag", "first_lap"), d
+    assert reasons(acc, 1)[4] is None
+    acc.close()
+
+
+def test_prefix_invariance_after_lap1_red_flag(tmp_path, references):
+    db = _build(tmp_path, lap1_red_flag_api(), references, "red1")
+    for s in (40, 45, 46, 90, 95, 169, LAP1_RESTART, LAP1_RESTART + 1e-6, 181, 260, 270, 365):
+        t = at(s)
+        trunc = truncated_build(
+            db / "dev.duckdb", tmp_path / f"trunc_{s}", t, [RACE],
+            allowed_seasons=DEV, references=references, clean=CLEAN,
+        )  # fmt: skip
+        assert views(db, t, [RACE], DEV) == views(trunc.parent, t, [RACE], DEV), s
+
+
 def test_green_flag_share_counts_unknown_as_not_green(race):
     acc, _ = race
     rel = acc.as_of("race_eligibility", at(10_000)).project(

@@ -36,7 +36,8 @@ ov AS (
 firsts AS (
     SELECT l.session_key, l.driver_number, min(l.lap_number) AS lap_number
     FROM restarts r JOIN lap_base l ON l.session_key = r.session_key
-        AND l.date_start >= r.event_at
+        -- Lap 1 is already first_lap; OpenF1 can restamp it with the last SESSION STARTED.
+        AND l.date_start >= r.event_at AND l.lap_number > 1
     GROUP BY l.session_key, l.driver_number, r.event_at)
 SELECT l.*, st.stint_number, st.compound, st.compound_code, st.tyre_age, st.stint_lap,
        ls.state_at_start,

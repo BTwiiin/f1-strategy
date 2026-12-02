@@ -77,7 +77,9 @@ def test_eligible_origins_reproduce_m3(table):
     # M3 also counted three empty stints superseded on the same out-lap (no targets).
     assert m3 - ours == {(7787, 22, 3), (7787, 24, 3), (7787, 81, 3)}
     assert ours <= m3
-    assert by_season == {2023: 653, 2024: 654}
+    # Restart-lap erratum (data_quality.md): 9496/77/3 lost a clean lap and is ineligible.
+    assert by_season == {2023: 653, 2024: 653}
+    assert (9496, 77, 3) not in ours | m3 and (9496, 77, 4) in ours  # same key types
 
 
 # L1 races and the hard cases each one exercises (origins as session, driver, stint):
@@ -274,7 +276,11 @@ def test_unsupported_origins_in_2024(table):
         acc.close()
     keys = zip(sub["session_key"], sub["driver_number"], sub["stint_number"], strict=True)
     flagged = {k for k, f in zip(keys, flags, strict=True) if f}
-    assert keep.sum() == 654 and flags.sum() == 3
+    # Restart-lap erratum (data_quality.md): 9496/77/3 is no longer eligible.
+    assert keep.sum() == 653 and flags.sum() == 3
+    assert (9496, 77, 3) not in set(
+        zip(sub["session_key"], sub["driver_number"], sub["stint_number"], strict=True)
+    )
     assert flagged == {(9515, 14, 4), (9523, 18, 3), (9523, 24, 2)}
     assert set(sub["compound_code"][flags]) == {"C5"} and set(sub["compound"][flags]) == {"SOFT"}
     assert noms[9515]["SOFT"] == noms[9523]["SOFT"] == "C5"

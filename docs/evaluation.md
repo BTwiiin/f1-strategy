@@ -108,7 +108,7 @@ Every lap is classified only from records available before its own `available_at
 | `wet_conditions` | the lap is on intermediate or wet tyres, or an intermediate or wet stint of any driver in the session started before the lap ended |
 | `no_tyre_info` | no reconstructed stint, or the compound is not a slick |
 | `red_flag` | overlaps red |
-| `first_lap` | race lap 1, or a driver's first race lap starting after a restart from red |
+| `first_lap` | race lap 1, or a driver's first race lap after lap 1 starting after a restart from red |
 | `pit_lap` | in-lap or out-lap |
 | `neutralised` | overlaps SC or VSC |
 | `status_unknown` | overlaps unknown |

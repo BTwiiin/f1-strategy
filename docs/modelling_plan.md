@@ -367,14 +367,23 @@ B2 is fitted on real data only after these pass, on the generator (`synthetic/ge
 Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes above.
 
 **M6**
-- **First task: data quality (M3 erratum).** A standing-restart lap after a red flag is classified clean: 2024 Japan, lap 3, 16 of 18 drivers.
-  - **Where it can enter:** B0's last three laps, the μ fallback, pit-loss reference laps, and the M4 early-lap evidence (D2). B2's history is unaffected (race lap ≥ 6).
-  - **Counts in 2023–2024** (before the fix):
-    - 97 first laps after a red flag, in 4 races; 16 are classified clean, all at 2024 Japan lap 3 (the other three races' restart laps are already excluded);
-    - 2 eligible origins have one among their B0 laps or their μ-fallback laps (1 and 2 respectively);
-    - 2 of 970 usable stops have one in a pit-loss reference window.
-  - **Fix, by principle:** the first lap after a red-flag restart is excluded like race lap 1.
-  - **After the fix:** rerun the S7, S8 and S10 stages and report the old and new numbers side by side.
+- **First task: data quality (M3 erratum; [`data_quality.md`](data_quality.md#erratum-restart-laps-after-a-red-flag)).** It was found after the real S7, S8 and S10 results. A standing-restart lap after a red flag was classified clean: 2024 Japan, lap 3. The cause is that OpenF1 restamps lap 1 with the last restart time.
+  - **Fix, by the pre-stated principle** (the first lap after a red-flag restart is excluded like race lap 1): the restart rule ignores lap 1. Lap 1's timestamps are not repaired.
+  - **Counts in 2023–2024** (they replace the earlier "97 in 4 races"):
+    - 148 restart laps at 9 restarts in 7 races; 35 change reason;
+    - **16 clean laps newly excluded, all at Japan lap 3**; the other 19 were already excluded.
+  - **"Real restart lap"** is defined by the fixed rule. Lap times confirm it independently only at Japan, and the pit lane only at Monaco.
+  - **Where the 16 laps entered:**
+    - origins: 1 eligible B0 set and 2 eligible μ-fallback sets; origin 9496/77/3 becomes ineligible (3 → 2 clean laps);
+    - pit loss: 2 of 970 usable stops;
+    - not B1 or B2 history, nor B2 + race updates (all race lap ≥ 6).
+  - **D1/D2:** the 2024 checks contained the 16 laps and are not rerun; the decisions rest on the 2023 evidence, which is unchanged.
+  - No model, config, metric or lock setting changed.
+  - **Expected rerun diff, pre-registered** (written before any stage reruns; any other difference means stop and report):
+    - S7: `forecasts_2024.csv` is identical except rows of session 9496. The eligible and scored sets lose exactly origin 9496/77/3. B2 fits are identical.
+    - S8: B2 + race forecasts and the update log are identical except session 9496. The update-rate denominator goes 676 → 675.
+    - S9: `g` is identical.
+    - S10: changes occur only at the two Japan stops (27, in-lap 5; 77, in-lap 6) and in estimates whose pools contain Japan 2024 stops. 2024 usable stops go 518 → 517.
 - **B2 + race is borderline.** The paired B2 + race − B2 MAE difference has a 90 % interval that touches 0 at every horizon (−0.031 to −0.037 s; upper bounds +0.002 to +0.010 s). Its verdict is taken under D9 with that interval.
 - **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.046 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
 - **Post-stop level error is still positive:** +0.18 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.

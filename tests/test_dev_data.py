@@ -133,3 +133,20 @@ def test_fitted_stint_is_known_exactly_at_the_origin():
     finally:
         con.close()
     assert n > 0 and new_at_t0 == n and prev_end_at_t0 == n
+
+
+def test_restart_lap_after_lap1_red_flag_is_excluded():
+    """OpenF1 restamps lap 1 with the restart time at Japan 2024 and Monaco 2024; the restart
+    lap (Japan lap 3, Monaco lap 2) is still first_lap (data_quality.md)."""
+    con = duckdb.connect(str(DB), read_only=True)
+    try:
+        rows = con.sql("""
+            SELECT session_key, count(*), count(*) FILTER (base_reason = 'first_lap')
+            FROM laps_clean WHERE lap_duration IS NOT NULL
+              AND ((session_key = 9496 AND lap_number = 3)
+                   OR (session_key = 9523 AND lap_number = 2))
+            GROUP BY 1 ORDER BY 1
+            """).fetchall()
+    finally:
+        con.close()
+    assert rows == [(9496, 17, 17), (9523, 16, 16)]

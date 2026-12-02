@@ -270,7 +270,8 @@ def test_coverage_matches_m3_origin_by_origin():
         }
     finally:
         con.close()
-    assert len(ours) == 1304
+    # Restart-lap erratum (data_quality.md): 9496/77/3 is no longer eligible.
+    assert len(ours) == 1303 and (9496, 77, 3) not in ours and (9496, 77, 4) in ours
     assert {k: m3[k] for k in ours} == ours
 
 
