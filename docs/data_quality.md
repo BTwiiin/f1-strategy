@@ -43,7 +43,7 @@ The information set in [`forecasting.md`](forecasting.md#t1-next-stint-forecast-
 
 ### Erratum: superseded empty stints
 
-M3's origin counts (1,451 candidates in dry races; 653 eligible in 2023, 654 in 2024) include six empty shifted stints at Melbourne 2023, three of them eligible, that the next stint supersedes on the same out-lap. They are not T1 origins (M5): dry-race origins are 1,445, and eligible ones 650 and 654. They have no targets, so the coverage shares in the report rise slightly in 2023 (coverage at h = 10: 0.925 → 0.929). The M4 statistic `N3:H9` included them: without them its dry-race shares move by less than 0.5 percentage points (at least 3 drivers and 30 laps: 70.6 % → 70.9 %) and its strategy-eligible figures are unchanged. The values cited in [`modelling_plan.md`](modelling_plan.md) are unchanged at their quoted precision; the notebooks are not rerun.
+M3's origin counts (1,451 candidates in dry races; 653 eligible in 2023, 654 in 2024) include six empty shifted stints at Melbourne 2023, three of them eligible, that the next stint supersedes on the same out-lap. They are not T1 origins (M5): dry-race origins are 1,445, and eligible ones 650 and 654 (653 after the [restart-lap erratum](#erratum-restart-laps-after-a-red-flag)). They have no targets, so the coverage shares in the report rise slightly in 2023 (coverage at h = 10: 0.925 → 0.929). The M4 statistic `N3:H9` included them: without them its dry-race shares move by less than 0.5 percentage points (at least 3 drivers and 30 laps: 70.6 % → 70.9 %) and its strategy-eligible figures are unchanged. The values cited in [`modelling_plan.md`](modelling_plan.md) are unchanged at their quoted precision; the notebooks are not rerun.
 
 ## Assumptions
 

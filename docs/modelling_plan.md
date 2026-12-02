@@ -119,7 +119,7 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 
 ### D11 T1 population (structural)
 - **Primary:** eligible origins in all dry races. **Secondary:** strategy-eligible races.
-- **Origins:** a stint that the driver's next stint supersedes on the same out-lap (the empty stint a shifted boundary leaves after a red-flag tyre change) is not an origin. Eligible dry-race origins are therefore 650 (2023) and 654 (2024), against 653 and 654 in M3's coverage report ([erratum](data_quality.md#erratum-superseded-empty-stints)).
+- **Origins:** a stint that the driver's next stint supersedes on the same out-lap (the empty stint a shifted boundary leaves after a red-flag tyre change) is not an origin. Eligible dry-race origins are therefore 650 (2023) and 653 (2024, after the restart-lap erratum), against 653 and 654 in M3's coverage report ([erratum](data_quality.md#erratum-superseded-empty-stints)).
 - Training never filters on the current race's retrospective eligibility.
 
 ### D12 Current-race information (structural; 2024-coverage)
@@ -160,7 +160,7 @@ Signal sizes from N5 and N6 are context only. They do not decide anything:
 
 Pre-registered before any real forecast error, pit-loss number or `g` value is computed. They fill definitions left open by the contract or make D9 and D12 operational; none of D1–D13 changes. All are structural. Values are in config.
 
-**Lock rule.** Once the first real 2024 forecast errors are computed, every setting that a D9 verdict depends on is frozen: D9 itself, D17, D18 and D19. They may not change after B0, B1 or B2 numbers have been seen. The first real 2024 forecast errors were computed on commit `a238588`; D9, D17, D18 and D19 are frozen from that commit. The first B2 + race errors were computed on commit `045d6e4`, whose model code is that of `9dff4df` (only the runner differs); D18 and its implementation note are frozen from `045d6e4`. The first real pit-loss numbers were computed on commit `d0f88d5`; D14 and its implementation note are frozen from that commit.
+**Lock rule.** Once the first real 2024 forecast errors are computed, every setting that a D9 verdict depends on is frozen: D9 itself, D17, D18 and D19. They may not change after B0, B1 or B2 numbers have been seen. The first real 2024 forecast errors were computed on commit `a238588`; D9, D17, D18 and D19 are frozen from that commit. The first B2 + race errors were computed on commit `045d6e4`, whose model code is that of `9dff4df` (only the runner differs); D18 and its implementation note are frozen from `045d6e4`. The first real pit-loss numbers were computed on commit `d0f88d5`; D14 and its implementation note are frozen from that commit. After the restart-lap erratum (Open items after M5), S7–S10 were recomputed on commit `2e55973`, with every locked setting unchanged.
 
 **Scope.** M5 reports metrics with coverage and the censoring diagnostic, and runs the Δ_NI re-check. All keep-or-drop verdicts (B1 against B0, B2 against B1, the D12 increment, feature groups) are taken in M6 under D9. M5 fits no feature-group model; the origin table carries the F1 inputs (new or used set, initial tyre age) as columns only.
 
@@ -256,8 +256,10 @@ Pre-registered before any real forecast error, pit-loss number or `g` value is c
         | g updated | 129 origins | 335 origins (of 675) |
 
         By origin start lap (164, 215, 234 and 63 origins in the bins 1–15, 16–30, 31–45 and later), origins with a g update went from 1 / 37 / 69 / 22 to 2 / 123 / 154 / 56, and with a δ update from 0 / 0 / 0 / 0 to 1 / 82 / 94 / 44.
+
+        These scans were computed before the restart-lap erratum; the corrected denominators are 1 lower (675, 674, 163). D18 is not revisited.
       - **Real 2024 fits:**
-        - current-race fits: 199 of 675 rank-deficient;
+        - current-race fits: 198 of 674 rank-deficient;
         - current-race bootstrap draws: 10,885 of 51,000 rank-deficient and 6 not converged;
         - past-race fits: 4 of 49 rank-deficient;
         - past-race draws: 951 of 4,900 rank-deficient. Under the first rule, a past race with even one of these draws was left out of τ², which explains why no δ contrast reached 10 per-race estimates.
@@ -384,10 +386,31 @@ Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes a
     - S8: B2 + race forecasts and the update log are identical except session 9496. The update-rate denominator goes 676 → 675.
     - S9: `g` is identical.
     - S10: changes occur only at the two Japan stops (27, in-lap 5; 77, in-lap 6) and in estimates whose pools contain Japan 2024 stops. 2024 usable stops go 518 → 517.
+  - **Rerun result:** 16 PASS, 0 FAIL; no change outside the expected diff (comparison script sha256 `b5c1c314ff402360354635e42a03a1f2140ad2ef80a199ade9c035823e45b612`, written and self-tested before stage a).
+    - Recomputed on commit `2e55973`, now stage a's head. The guard (`git diff a238588` over the model, data, simulation and config paths, minus the B2 + race allow-list) lists only `src/f1_strategy/data/sql/lap_features.sql`.
+    - The B0 and B1 pooled MAE change comes from origin 9496/77/3. In the pre-fix run its MAE at h = 10 was B0 17.05 s, B1 16.38 s, B2 0.98 s and B2 + race 0.98 s (9 target laps). Its B0 level of 115.58 s included the restart lap. Removing it from the pre-fix sums gives the new B0 and B1 values.
+
+    | | Before | After |
+    |---|---|---|
+    | Pooled MAE, h = 5 / 10 / 15: B0 | 1.499 / 1.424 / 1.410 | 1.468 / 1.395 / 1.381 |
+    | B1 | 1.307 / 1.406 / 1.420 | 1.277 / 1.378 / 1.392 |
+    | B2 | 0.709 / 0.660 / 0.637 | 0.708 / 0.660 / 0.637 |
+    | B2 + race | 0.672 / 0.624 / 0.606 | 0.670 / 0.624 / 0.606 |
+    | Paired B2 − B1, h = 10 (90 % interval) | −0.746 (−0.818 to −0.673) | −0.719 (−0.784 to −0.653) |
+    | Paired B2 + race − B2, h = 10 (90 % interval) | −0.036 (−0.074 to +0.002) | −0.036 (−0.074 to +0.002) |
+    | D19 max SD | 0.046 | 0.039 |
+    | Eligible 2024 origins (all races) / common-set origins | 676 / 604 | 675 / 603 |
+    | Common-set target laps | 7,423 | 7,409 |
+    | S8 origins with any update | 335 of 676 | 335 of 675 |
+    | Pit-loss MAE: same circuit (15 races) / global (5 races) | 0.775 / 3.166 | 0.770 / 3.157 |
+    | Usable stops, 2023 + 2024 | 970 (452 + 518) | 969 (452 + 517) |
+
+- **Non-dry origins in the S8 grid.** The S8 grid includes 22 eligible origins of one non-dry 2024 race (676 = 654 + 22 before the fix). Check whether they enter the update-rate denominator or any scored S8 figure.
+- **Extreme per-origin errors.** Add a diagnostic that lists origins with extreme per-origin error. It is a data-quality detector only: no exclusion and no metric change. Specify it before any M6 comparison.
 - **B2 + race is borderline.** The paired B2 + race − B2 MAE difference has a 90 % interval that touches 0 at every horizon (−0.031 to −0.037 s; upper bounds +0.002 to +0.010 s). Its verdict is taken under D9 with that interval.
-- **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.046 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
-- **Post-stop level error is still positive:** +0.18 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.
-- **Early origins almost never update:** 2 of the 164 eligible origins starting at laps 1–15 get any update. There, pre-race information is the only route to race-specific parameters.
+- **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.039 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
+- **Post-stop level error is still positive:** +0.17 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.
+- **Early origins almost never update:** 2 of the 163 eligible origins starting at laps 1–15 get any update. There, pre-race information is the only route to race-specific parameters.
 - **Team degradation:** check team-level degradation before fixing F3.
 
 **M7**
@@ -399,7 +422,7 @@ Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes a
 - **Structural pit-loss estimate known before the race** (provenance: idea after viewing the S10 2024 results).
   - Form: loss ≈ a + b × (pit-lane length / pit speed limit), calibrated on earlier races, optionally plus team stationary time.
   - It needs a reference table of pit-lane length and speed limit per circuit, with source and availability date.
-  - Main purpose: circuits without same-circuit history (5 in 2024, MAE 3.17 s).
+  - Main purpose: circuits without same-circuit history (5 in 2024, MAE 3.16 s).
   - It is reported beside D14 on 2024 and tested on 2025.
 
 **M8**
