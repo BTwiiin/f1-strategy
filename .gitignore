@@ -21,8 +21,16 @@ data/raw/
 *.duckdb
 *.duckdb.wal
 
-# Generated reports
-reports/
+# Generated reports. M6 stage records, the change log and superseded records (JSON) are
+# tracked; large outputs (CSV) are not.
+reports/*
+!reports/m6_models/
+reports/m6_models/*
+!reports/m6_models/*.json
+!reports/m6_models/superseded/
+reports/m6_models/superseded/**
+!reports/m6_models/superseded/**/
+!reports/m6_models/superseded/**/*.json
 
 # macOS
 .DS_Store

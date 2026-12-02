@@ -451,6 +451,7 @@ No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM agains
 
 ### D46 Artefact pins and the M6 guard (structural)
 The sha256 of every M5 artefact that M6 reads is recorded. The M6 runner uses the development role only, refuses on a hash mismatch, and refuses if a locked file changed since its lock commit, with per-stage allow-lists for code written after the pre-registration commits.
+- **Implementation note (before any M6 result):** the hashes live in `config/m6_locks.toml`, written only by the runner's lock helper on a clean tree; the runner never parses this document. Added to D46 before any M6 result: the digests of the development database tables are pinned too, and each M6 stage records its provenance (inputs, consumed stages, outputs), with reruns after a recorded check or verdict kept beside the earlier result in an append-only change log.
 
 ## M3 limitations
 
