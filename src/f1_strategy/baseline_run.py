@@ -9,14 +9,16 @@ g. (S9) ``g`` per 2024 training window against the fuel reference, from the fits
    stage a (no refit). Descriptive only; no action follows from it.
 r. (S8) B2 + race forecasts on the S7 grid with the per-origin update log;
 s. (S8) B2 + race on the S7 common scored set: the S7 tables, paired differences against
-   B2, B1 and B0, rows split by update and start lap, and the update summary.
+   B2, B1 and B0, rows split by update and start lap, and the update summary;
+p. (S10) green-flag pit loss (D14) per 2024 race with enough own stops, beside the naive
+   global median.
 
 Each stage writes its outputs under ``reports/m5_baselines/`` and the next stage reads only
 those files (and the scoring connection), so a stage never sees a later stage's numbers.
 Scoring side: it reads targets and outcomes, so it lives outside ``forecast/`` (L11).
 Descriptive only: no keep/drop verdict is computed (M6).
 
-Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g,r,s}``.
+Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g,r,s,p}``.
 """
 
 import argparse
@@ -26,9 +28,11 @@ import subprocess
 import sys
 import tomllib
 
+import duckdb
 import numpy as np
 
 from f1_strategy import config
+from f1_strategy.data import sql as sqlfiles
 from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, metrics, origins, scoring, support
 from f1_strategy.forecast.b1 import B1
@@ -36,6 +40,7 @@ from f1_strategy.forecast.b2 import B2
 from f1_strategy.forecast.b2race import B2Race, real_race_laps
 from f1_strategy.forecast.baselines import B0
 from f1_strategy.forecast.information import AsOf
+from f1_strategy.forecast.pit_loss import PitLossConfig, PitLossReader, stop_losses
 
 REPO = config.CONFIG_DIR.parent
 OUT = REPO / config.load("data")["reports_dir"] / "m5_baselines"
@@ -106,10 +111,15 @@ MODEL_PATHS = ("src/f1_strategy/forecast", "src/f1_strategy/data", "src/f1_strat
                "config")  # fmt: skip
 
 
-# Added after stage a for B2 + race (S8) and allowed to differ from stage a's commit: they
-# do not enter B0, B1, B2 or the metrics.
-B2RACE_PATHS = {"src/f1_strategy/forecast/b2race.py"}
-B2RACE_CONFIG_SECTIONS = {"race_update_check"}
+# Added after stage a for B2 + race (S8) and pit loss (S10) and allowed to differ from stage
+# a's commit: they do not enter B0, B1, B2 or the metrics.
+B2RACE_PATHS = {
+    "src/f1_strategy/forecast/b2race.py",
+    "src/f1_strategy/forecast/pit_loss.py",
+    "src/f1_strategy/data/sql/pit_loss_own_stops.sql",
+    "src/f1_strategy/data/sql/pit_loss_own_laps.sql",
+}
+B2RACE_CONFIG_SECTIONS = {"race_update_check", "pit_loss_check"}
 
 
 def _changed_since(base: str) -> list[str]:
@@ -132,7 +142,7 @@ def _check_head(stage: str) -> dict:
     only if the model, data, metric and config code are unchanged since stage a's commit,
     apart from the B2 + race additions."""
     prov = provenance()
-    if stage in ("a", "r", "s") and not prov["tracked_tree_clean"]:
+    if stage in ("a", "r", "s", "p") and not prov["tracked_tree_clean"]:
         raise SystemExit(f"stage {stage} needs a clean tracked tree")
     if stage != "a":
         base = _load("stage_a.json")["provenance"]["head"]
@@ -774,6 +784,118 @@ def stage_s() -> None:
     print(f"stage s: {common['s7_target_laps']} laps scored, report updated")
 
 
+# --- p. green-flag pit loss on 2024 (S10, D14) ----------------------------------------------
+
+
+def _own_pit_tables(acc: Access, season: int):
+    """Scoring side: candidate stops of the season's dry races and their laps under the final
+    classification."""
+    scoring.prepare(acc)
+    out = []
+    for name in ("pit_loss_own_stops", "pit_loss_own_laps"):
+        rel = acc.con.sql(sqlfiles.load(name), params={"season": season})
+        rows = rel.fetchall()
+        cols = list(zip(*rows, strict=True)) if rows else [()] * len(rel.columns)
+        out.append({c: np.array(v, dtype=object) for c, v in zip(rel.columns, cols, strict=True)})
+    return out
+
+
+def _error_summary(err: list[float]) -> dict:
+    e = np.array(err, dtype=float)
+    if not e.size:
+        return {"races": 0}
+    return {"races": int(e.size), "mean": float(e.mean()), "median": float(np.median(e)),
+            "mae": float(np.abs(e).mean())}  # fmt: skip
+
+
+def stage_p() -> None:
+    """Per 2024 race with at least ``min_stops_for_error`` usable own stops: the D14 estimate
+    (same-circuit or global), the race's own median, the error, and the naive global-median
+    error beside it. Descriptive only."""
+    prov = _check_head("p")
+    pcfg = PitLossConfig.from_config()
+    min_stops = config.load("model")["pit_loss"]["min_stops_for_error"]
+    acc = _access()
+    try:
+        info = AsOf(acc)
+        reader = PitLossReader(info, pcfg)
+        races = [
+            int(sk)
+            for sk, _ in info.reference("sessions")
+            .filter("session_name = 'Race'")
+            .filter(duckdb.ColumnExpression("year") == duckdb.ConstantExpression(SEASON))
+            .project("session_key, date_start")
+            .order("date_start")
+            .fetchall()
+        ]
+        est = {sk: reader.estimate_for(sk) for sk in races}
+        circuit = {sk: reader.circuit.get(sk) for sk in races}
+    finally:
+        acc.close()
+    acc = _access()
+    try:
+        stops, laps = _own_pit_tables(acc, SEASON)
+        dry = dict(acc.con.sql("SELECT session_key, dry FROM race_eligibility").fetchall())
+    finally:
+        acc.close()
+    loss = stop_losses(stops, laps, pcfg)
+    rows, not_scored = [], []
+    for sk in races:
+        own = loss[(stops["session_key"].astype(int) == sk) & np.isfinite(loss)]
+        e = est[sk]
+        if not dry.get(sk):
+            not_scored.append({"session_key": sk, "reason": "not a dry race"})
+            continue
+        if own.size < min_stops:
+            not_scored.append({"session_key": sk, "reason": f"{own.size} usable own stops"})
+            continue
+        own_median = float(np.median(own))
+        rows.append({
+            "session_key": sk, "circuit_key": circuit[sk], "path": e["level"],
+            "earlier_stops_used": e["stops_used"], "estimate": e["value"],
+            "own_stops": int(own.size), "own_median": own_median,
+            "error": e["value"] - own_median, "naive": e["naive"],
+            "naive_error": e["naive"] - own_median,
+            "few_circuit_stops": e["level"] == "circuit" and e["stops_used"] < min_stops,
+        })  # fmt: skip
+    summary = {}
+    for name, sel in (
+        ("circuit", [r for r in rows if r["path"] == "circuit"]),
+        ("circuit_fewer_than_min_earlier_stops", [r for r in rows if r["few_circuit_stops"]]),
+        ("circuit_at_least_min_earlier_stops",
+         [r for r in rows if r["path"] == "circuit" and not r["few_circuit_stops"]]),
+        ("global", [r for r in rows if r["path"] == "global"]),
+        ("all", rows),
+    ):  # fmt: skip
+        summary[name] = {
+            "d14": _error_summary([r["error"] for r in sel]),
+            "naive": _error_summary([r["naive_error"] for r in sel]),
+        }
+    usable = loss[np.isfinite(loss)]
+    q = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
+    res = {
+        "provenance": prov,
+        "min_stops_for_error": min_stops,
+        "races": rows,
+        "not_scored": not_scored,
+        "summary": summary,
+        "per_stop_loss": {
+            "candidate_stops": int(loss.size),
+            "usable_stops": int(usable.size),
+            "quantiles": {p: float(np.quantile(usable, p)) for p in q},
+            "mean": float(usable.mean()),
+            "sd": float(usable.std(ddof=1)),
+        },  # fmt: skip
+    }
+    _dump("pit_loss_results.json", res)
+    allres = _load("results.json")
+    allres["pit_loss"] = res
+    allres["report_provenance"] = prov
+    _dump("results.json", allres)
+    _write_report(allres)
+    print(f"stage p: {len(rows)} races scored, {len(not_scored)} not scored")
+
+
 # --- report ---------------------------------------------------------------------------------
 
 
@@ -984,6 +1106,8 @@ def render(res: dict, a: dict, g_fuel: dict | None = None) -> str:
         L += _render_b2race(res, hs, mc)
     if g_fuel is not None:
         L += _render_g(g_fuel)
+    if "pit_loss" in res:
+        L += _render_pit_loss(res["pit_loss"])
     return "\n".join(L) + "\n"
 
 
@@ -1163,6 +1287,61 @@ def _render_b2race(res: dict, hs, mc) -> list[str]:
     return L
 
 
+def _render_pit_loss(p: dict) -> list[str]:
+    k = p["min_stops_for_error"]
+    L = [
+        "## S10. Green-flag pit loss (D14)",
+        "",
+        "Descriptive only; no verdict. Estimate for a race: the median loss of usable stops at "
+        "the same circuit in earlier dry races, otherwise the median of all earlier usable "
+        "stops (*global*, flagged unsupported). Naive: the global median for every race "
+        "(D14 implementation note). Error = estimate − median of the race's own usable stops "
+        f"(final lap classification), for 2024 races with at least {k} usable own stops. "
+        "Seconds.",
+        "",
+        f"- Commit: `{p['provenance']['head']}`, tracked tree clean: "
+        f"{p['provenance']['tracked_tree_clean']}.",
+        "",
+        "| Race | Path | Earlier stops | Estimate | Own stops | Own median | Error | Naive | "
+        "Naive error |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in p["races"]:
+        mark = " †" if r["few_circuit_stops"] else ""
+        L.append(f"| {r['session_key']} | {r['path']}{mark} | {r['earlier_stops_used']} | "
+                 f"{r['estimate']:.2f} | {r['own_stops']} | {r['own_median']:.2f} | "
+                 f"{r['error']:+.2f} | {r['naive']:.2f} | {r['naive_error']:+.2f} |")  # fmt: skip
+    L += ["", f"† Same-circuit estimate resting on fewer than {k} earlier stops (marked only).",
+          "", "Not scored: " + "; ".join(f"{x['session_key']} ({x['reason']})"
+                                         for x in p["not_scored"]) + ".", "",
+          "### Error summary", "",
+          "| Races | n | D14 mean | D14 median | D14 MAE | Naive mean | Naive median | "
+          "Naive MAE |", "|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    labels = {
+        "circuit": "same-circuit",
+        "circuit_fewer_than_min_earlier_stops": f"… resting on < {k} earlier stops",
+        "circuit_at_least_min_earlier_stops": f"… resting on ≥ {k} earlier stops",
+        "global": "global",
+        "all": "all scored",
+    }
+    for key, label in labels.items():
+        d, n = p["summary"][key]["d14"], p["summary"][key]["naive"]
+        if d["races"]:
+            L.append(f"| {label} | {d['races']} | {d['mean']:+.2f} | {d['median']:+.2f} | "
+                     f"{d['mae']:.2f} | {n['mean']:+.2f} | {n['median']:+.2f} | "
+                     f"{n['mae']:.2f} |")  # fmt: skip
+        else:
+            L.append(f"| {label} | 0 | — | — | — | — | — | — |")
+    s = p["per_stop_loss"]
+    q = list(s["quantiles"].values())
+    L += ["", "### Per-stop loss (usable stops of 2024 dry races, final classification)", "",
+          f"{s['usable_stops']} usable of {s['candidate_stops']} candidate stops; mean "
+          f"{s['mean']:.2f}, SD {s['sd']:.2f}.", "",
+          "| min | 10 % | 25 % | median | 75 % | 90 % | max |", "|---|---|---|---|---|---|---|",
+          "| " + " | ".join(f"{v:.2f}" for v in q) + " |", ""]  # fmt: skip
+    return L
+
+
 def _group_table(groups: dict, hs, models=MODELS) -> list[str]:
     L = ["| Row | Origins | Laps | " + " | ".join(f"{m} h={h}" for m in models for h in hs)
          + " |", "|---|---|---|" + "---|" * (len(models) * len(hs))]  # fmt: skip
@@ -1174,10 +1353,10 @@ def _group_table(groups: dict, hs, models=MODELS) -> list[str]:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="baseline_run")
-    p.add_argument("stage", choices=["a", "b", "c", "d", "g", "r", "s"])
+    p.add_argument("stage", choices=["a", "b", "c", "d", "g", "r", "s", "p"])
     stage = p.parse_args(argv).stage
     stages = {"a": stage_a, "b": stage_b, "c": stage_c, "d": stage_d, "g": stage_g,
-              "r": stage_r, "s": stage_s}  # fmt: skip
+              "r": stage_r, "s": stage_s, "p": stage_p}  # fmt: skip
     stages[stage]()
 
 
