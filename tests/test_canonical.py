@@ -12,6 +12,7 @@ from f1_strategy.data import build as build_mod
 from f1_strategy.data.access import Access
 from f1_strategy.data.canonical import CleanConfig, load_references, status_intervals
 from f1_strategy.data.ingest import ingest
+from f1_strategy.forecast import scoring
 
 DEV = [2023, 2024]
 T0 = datetime(2024, 3, 2, 15, 0, tzinfo=UTC)
@@ -446,6 +447,122 @@ def test_restart_after_lap1_red_flag_with_restamped_lap1(tmp_path, references):
 def test_prefix_invariance_after_lap1_red_flag(tmp_path, references):
     db = _build(tmp_path, lap1_red_flag_api(), references, "red1")
     for s in (40, 45, 46, 90, 95, 169, LAP1_RESTART, LAP1_RESTART + 1e-6, 181, 260, 270, 365):
+        t = at(s)
+        trunc = truncated_build(
+            db / "dev.duckdb", tmp_path / f"trunc_{s}", t, [RACE],
+            allowed_seasons=DEV, references=references, clean=CLEAN,
+        )  # fmt: skip
+        assert views(db, t, [RACE], DEV) == views(trunc.parent, t, [RACE], DEV), s
+
+
+# --- pit passages without a tyre change ----------------------------------------------------
+
+# Driver 2 drives through the pit lane behind the safety car (in-lap 12, under the VSC) and
+# driver 3 serves a drive-through (in-lap 15). OpenF1 opens a stint at each passage, on the
+# same compound with the tyre age continuing exactly: the same set.
+PASSAGES = {(2, 13), (3, 16)}
+
+
+def passage_api(driver3_age: int = 15) -> dict:
+    api = rich_api()
+    race = (("session_key", RACE),)
+    base = {"session_key": RACE, "meeting_key": 1}
+    for lap in api[("laps", race)]:
+        if (lap["driver_number"], lap["lap_number"]) in PASSAGES:
+            lap["is_pit_out_lap"] = True
+    stints = [s for s in api[("stints", race)] if s["driver_number"] == 1]
+
+    def stint(d, k, start, end, compound, age):
+        return {**base, "driver_number": d, "stint_number": k, "lap_start": start,
+                "lap_end": end, "compound": compound, "tyre_age_at_start": age}  # fmt: skip
+
+    api[("stints", race)] = stints + [
+        stint(2, 1, 1, 8, "SOFT", 3),
+        stint(2, 2, 9, 12, "MEDIUM", 0),
+        stint(2, 3, 13, 20, "MEDIUM", 4),  # 0 + (13 - 9)
+        stint(3, 1, 1, 15, "HARD", 0),
+        stint(3, 2, 16, 18, "HARD", driver3_age),  # 0 + (16 - 1) continues the set
+        stint(3, 3, 19, 20, "INTERMEDIATE", 0),
+    ]
+    api[("pit", race)] += [
+        {**base, "date": ts(1075), "driver_number": 2, "lap_number": 12, "lane_duration": 25.0},
+        {**base, "date": ts(1365), "driver_number": 3, "lap_number": 15, "lane_duration": 21.0},
+    ]
+    rc = {**base, "category": "Other", "flag": None, "scope": None, "sector": None}
+    api[("race_control", race)] += [
+        {**rc, "date": ts(1000), "message": "SAFETY CAR THROUGH THE PIT LANE", "lap_number": 12},
+        {**rc, "date": ts(1200), "lap_number": 14,
+         "message": "FIA STEWARDS: DRIVE THROUGH PENALTY FOR CAR 3 (CCC) - SPEEDING IN THE PIT "
+                    "LANE"},
+    ]  # fmt: skip
+    return api
+
+
+def test_pit_passage_on_the_same_set_is_not_a_stint(tmp_path, references):
+    db = _build(tmp_path, passage_api(), references, "passage")
+    acc = Access("dev", db, dev_seasons=DEV)
+    try:
+        stints = (
+            acc.as_of("stints_clean", at(10_000))
+            .filter("driver_number IN (2, 3)")
+            .project("driver_number, stint_number, lap_start, lap_end, compound, tyre_age_at_start")
+            .order("driver_number, stint_number")
+            .fetchall()
+        )
+        assert stints == [
+            (2, 1, 1, 8, "SOFT", 3),
+            (2, 2, 9, 20, "MEDIUM", 0),  # passage at in-lap 12 inside the set
+            (3, 1, 1, 18, "HARD", 0),  # drive-through at in-lap 15 inside the set
+            (3, 2, 19, 20, "INTERMEDIATE", 0),
+        ]
+        stops = (
+            acc.as_of("pit_stops", at(10_000))
+            .filter("driver_number IN (2, 3)")
+            .project("driver_number, in_lap, tyre_change, compound_after, sources")
+            .order("driver_number, in_lap")
+            .fetchall()
+        )
+        assert stops == [
+            (2, 8, True, "MEDIUM", ["pit_out", "pit_record", "stint"]),
+            (2, 12, False, None, ["continuation", "pit_out", "pit_record"]),
+            (3, 15, False, None, ["continuation", "pit_out", "pit_record"]),
+            (3, 18, True, "INTERMEDIATE", ["pit_out", "stint"]),
+        ]
+        cols = "driver_number, lap_number, exclusion_reason, stint_number, tyre_age, stint_lap"
+        by = {(d, n): r for d, n, *r in laps(acc, cols=cols)}
+        assert by[(2, 12)][0] == by[(2, 13)][0] == "pit_lap"  # passage laps stay pit laps
+        assert by[(3, 15)][0] == by[(3, 16)][0] == "pit_lap"
+        assert by[(2, 14)][1:] == [2, 6, 6]  # tyre age and stint lap run on through the passage
+        assert by[(3, 17)][1:] == [1, 17, 17]
+        frame = scoring.origin_frame(acc)
+        origins = set(zip(frame["driver_number"].tolist(), frame["stint_number"].tolist(),
+                          strict=True))  # fmt: skip
+        assert origins == {(1, 2), (2, 2)}  # no origin at a passage (3's inters: wet)
+    finally:
+        acc.close()
+
+
+def test_near_miss_tyre_age_keeps_the_boundary(tmp_path, references):
+    """Age off by one: not shown to be the same set, so OpenF1's boundary stays."""
+    db = _build(tmp_path, passage_api(driver3_age=14), references, "near")
+    acc = Access("dev", db, dev_seasons=DEV)
+    try:
+        rows = (
+            acc.as_of("pit_stops", at(10_000))
+            .filter("driver_number = 3")
+            .project("in_lap, tyre_change")
+            .order("in_lap")
+            .fetchall()
+        )
+        assert rows == [(15, True), (18, True)]
+    finally:
+        acc.close()
+
+
+def test_prefix_invariance_across_pit_passages(tmp_path, references):
+    db = _build(tmp_path, passage_api(), references, "passage")
+    for s in (990, 1075, 1081.9, 1082, 1082.000001, 1172, 1173, 1365, 1373, 1374,
+              1374.000001, 1464, 1465, 1560):  # fmt: skip
         t = at(s)
         trunc = truncated_build(
             db / "dev.duckdb", tmp_path / f"trunc_{s}", t, [RACE],

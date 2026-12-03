@@ -25,7 +25,9 @@ pytestmark = [
     pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built"),
 ]
 # Origins whose current-race update fires with the [race_update] settings (2024 races).
-L6_CUTS = [(9590, 18, 2), (9617, 4, 2), (9662, 30, 3)]
+# 9662/55/2 (lap 26) replaces 9662/30/3 (lap 25), a pit passage on the same set since the
+# tyre-passage erratum; the set's head, 9662/30/2, gets no update.
+L6_CUTS = [(9590, 18, 2), (9617, 4, 2), (9662, 55, 2)]
 KEY = ("session_key", "driver_number", "stint_number")
 
 

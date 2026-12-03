@@ -22,13 +22,14 @@ pytestmark = [
     pytest.mark.data,
     pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built"),
 ]
-# L2 cuts: an origin's t0 in Austria 2023 (deletions), Melbourne 2023 (superseded empty
-# stint on the same out-lap) and Qatar 2024 (late in the season).
-L2_CUTS = [(9118, 44, 3), (7787, 20, 3), (9655, 81, 2)]
+# L2 cuts: an origin's t0 in Austria 2023 (deletions), Melbourne 2023 (red-flag pit passages
+# around a shifted boundary) and Qatar 2024 (late in the season). Stint numbers count tyre sets
+# (tyre-passage erratum): the first two were stints 3 before it, at the same out-laps.
+L2_CUTS = [(9118, 44, 2), (7787, 20, 2), (9655, 81, 2)]
 MODELS = ("B0", "B1", "B2")
 # Melbourne 2023 is race 3: B1 and B2 have fewer than 3 training races (no supported C-code)
 # and no forecast before the cut, so that cut tests B0 only.
-NO_FORECAST_BEFORE = {(7787, 20, 3): {"B1", "B2"}}
+NO_FORECAST_BEFORE = {(7787, 20, 2): {"B1", "B2"}}
 
 
 def _frame():

@@ -1,5 +1,6 @@
 """M3 checks on the local development database (2023-2024). Skipped when it is absent."""
 
+import shutil
 from datetime import timedelta
 
 import duckdb
@@ -150,3 +151,93 @@ def test_restart_lap_after_lap1_red_flag_is_excluded():
     finally:
         con.close()
     assert rows == [(9496, 17, 17), (9523, 16, 16)]
+
+
+def test_pit_passages_on_the_same_set_are_not_stints():
+    """Qatar 2024 driver 44: a new HARD set at in-lap 34, then the safety car through the pit
+    lane (in-laps 35, 36) and a drive-through (in-lap 47) on that set: one stint from lap 35
+    to the end (data_quality.md). No race has a continuing same-compound stint left."""
+    con = duckdb.connect(str(DB), read_only=True)
+    try:
+        stints = con.sql("""
+            SELECT stint_number, lap_start, lap_end, compound, tyre_age_at_start
+            FROM stints_clean WHERE session_key = 9655 AND driver_number = 44
+            ORDER BY stint_number""").fetchall()
+        last = con.sql("""SELECT max(lap_number) FROM laps_clean
+                          WHERE session_key = 9655 AND driver_number = 44""").fetchall()[0][0]
+        stops = con.sql("""
+            SELECT in_lap, tyre_change FROM pit_stops
+            WHERE session_key = 9655 AND driver_number = 44 ORDER BY in_lap""").fetchall()
+        left = con.sql("""
+            WITH p AS (SELECT *, lag(compound) OVER w AS pc, lag(tyre_age_at_start) OVER w AS pa,
+                              lag(openf1_lap_start) OVER w AS ps
+                       FROM stints_clean WHERE session_name = 'Race'
+                       WINDOW w AS (PARTITION BY session_key, driver_number
+                                    ORDER BY stint_number))
+            SELECT count(*) FROM p WHERE compound = pc
+              AND tyre_age_at_start = pa + (openf1_lap_start - ps)""").fetchall()[0][0]
+    finally:
+        con.close()
+    assert stints == [(1, 1, 34, "MEDIUM", 0), (2, 35, last, "HARD", 0)]
+    assert stops == [(34, True), (35, False), (36, False), (47, False)]
+    assert left == 0
+
+
+@pytest.mark.slow
+def test_continuations_never_make_information_earlier(tmp_path, monkeypatch):
+    """Every availability time on the dev DB is at or after the one the same SQL gives with
+    the continuation rule switched off (which reproduces the pre-erratum tables): merging a
+    pit passage into its set never reveals anything earlier."""
+    from f1_strategy.data import canonical, sql
+
+    db = tmp_path / "dev.duckdb"
+    shutil.copyfile(DB, db)
+    con = duckdb.connect(str(db))
+    con.sql("SET TimeZone = 'UTC'")
+    derived = "laps_clean pit_stops stints_clean track_status lap_deletions race_eligibility"
+    for t in [*derived.split(), "ref_circuit", "ref_tyre_nomination", "ref_event_rules"]:
+        con.sql(f"DROP TABLE IF EXISTS {t}")
+    rule_on = "coalesce(s.session_name = 'Race' AND"
+    load = sql.load
+
+    def rule_off(name):
+        text = load(name)
+        if name == "stints_clean":
+            assert text.count(rule_on) == 1
+            text = text.replace(rule_on, "coalesce(false AND")
+        return text
+
+    monkeypatch.setattr(sql, "load", rule_off)
+    try:
+        canonical.create(
+            con,
+            [r for r in canonical.load_references() if r["season"] in DEV],
+            canonical.CleanConfig.from_config(),
+        )
+    finally:
+        con.close()
+    con = duckdb.connect()
+    con.sql(f"ATTACH '{DB}' AS fix (READ_ONLY)")
+    con.sql(f"ATTACH '{db}' AS off (READ_ONLY)")
+    checks = {
+        "laps_clean": (("session_key", "driver_number", "lap_number"), ("available_at",)),
+        "stints_clean": (("session_key", "driver_number", "lap_start"),
+                         ("available_at", "end_available_at")),
+        "pit_stops": (("session_key", "driver_number", "in_lap"), ("available_at",)),
+        "race_eligibility": (("session_key",), ("available_at",)),
+    }  # fmt: skip
+    try:
+        for t, (key, cols) in checks.items():
+            k = ", ".join(key)
+            on = " AND ".join(f"f.{c} = o.{c}" for c in key)
+            for c in cols:
+                earlier = con.sql(f"""
+                    WITH f AS (SELECT {k}, min({c}) AS v, bool_or({c} IS NULL) AS n
+                               FROM fix.{t} GROUP BY ALL),
+                         o AS (SELECT {k}, min({c}) AS v, bool_or({c} IS NULL) AS n
+                               FROM off.{t} GROUP BY ALL)
+                    SELECT count(*) FROM f JOIN o ON {on}
+                    WHERE f.v < o.v OR (o.n AND NOT f.n)""").fetchall()[0][0]
+                assert earlier == 0, (t, c)
+    finally:
+        con.close()

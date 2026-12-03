@@ -15,12 +15,13 @@ WITH st AS (
         AND l.lap_number BETWEEN s.lap_start AND s.lap_end),
 starts AS (SELECT session_key, driver_number, lap_start FROM stints_clean
            WHERE stint_number > 1),
--- Undecided OpenF1 boundaries within one lap make the lap's stint and pit status open.
+-- Undecided OpenF1 boundaries within one lap (continuations included) make the lap's stint
+-- and pit status open.
 dec AS (
     SELECT l.session_key, l.driver_number, l.lap_number,
            bool_or(b.decided_at IS NULL) AS undecided, max(b.decided_at) AS decided_at
     FROM lap_base l JOIN stint_bounds b ON b.session_key = l.session_key
-        AND b.driver_number = l.driver_number AND b.stint_number > 1
+        AND b.driver_number = l.driver_number AND b.k > 1
         AND b.openf1_lap_start BETWEEN l.lap_number - 1 AND l.lap_number + 1
     GROUP BY ALL),
 ov AS (

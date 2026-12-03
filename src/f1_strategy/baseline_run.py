@@ -120,20 +120,32 @@ B2RACE_PATHS = {
     "src/f1_strategy/data/sql/pit_loss_own_laps.sql",
 }
 B2RACE_CONFIG_SECTIONS = {"race_update_check", "pit_loss_check"}
+# The M6 specification (M6-S0a/S0b) and its lock file: no M5 stage reads them, so they may
+# differ from stage a's commit.
+M6_CONFIG_SECTIONS = {
+    "config/model.toml": {"features", "gam", "gbm", "gam_check", "gbm_check"},
+    "config/evaluation.toml": {"d9", "diagnostics", "conformal"},
+}
+M6_PATHS = {"config/m6_locks.toml"}
+IGNORED_SECTIONS = {
+    "config/model.toml": B2RACE_CONFIG_SECTIONS | M6_CONFIG_SECTIONS["config/model.toml"],
+    "config/evaluation.toml": M6_CONFIG_SECTIONS["config/evaluation.toml"],
+}
 
 
 def _changed_since(base: str) -> list[str]:
     """Model, data, metric and config paths changed since ``base``, apart from the B2 + race
-    module and config sections that only B2 + race reads."""
-    changed = set(_git("diff", "--name-only", base, "--", *MODEL_PATHS).split()) - B2RACE_PATHS
-    toml = "config/model.toml"
-    if toml in changed:
-        old = tomllib.loads(_git("show", f"{base}:{toml}"))
-        new = tomllib.loads((REPO / toml).read_text())
-        if {k: v for k, v in old.items() if k not in B2RACE_CONFIG_SECTIONS} == {
-            k: v for k, v in new.items() if k not in B2RACE_CONFIG_SECTIONS
-        }:
-            changed.discard(toml)
+    module and config sections that only B2 + race reads, and the M6 specification."""
+    changed = set(_git("diff", "--name-only", base, "--", *MODEL_PATHS).split())
+    changed -= B2RACE_PATHS | M6_PATHS
+    for toml, ignored in IGNORED_SECTIONS.items():
+        if toml in changed:
+            old = tomllib.loads(_git("show", f"{base}:{toml}"))
+            new = tomllib.loads((REPO / toml).read_text())
+            if {k: v for k, v in old.items() if k not in ignored} == {
+                k: v for k, v in new.items() if k not in ignored
+            }:
+                changed.discard(toml)
     return sorted(changed)
 
 

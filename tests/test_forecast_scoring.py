@@ -270,8 +270,10 @@ def test_coverage_matches_m3_origin_by_origin():
         }
     finally:
         con.close()
-    # Restart-lap erratum (data_quality.md): 9496/77/3 is no longer eligible.
-    assert len(ours) == 1303 and (9496, 77, 3) not in ours and (9496, 77, 4) in ours
+    # Restart-lap erratum (data_quality.md): 9496/77 from lap 7 is no longer eligible;
+    # tyre-passage erratum: 60 eligible dry origins were pit passages on the same set, and
+    # 9496/77's later stints are numbered 2 (lap 7) and 3 (lap 23).
+    assert len(ours) == 1243 and (9496, 77, 2) not in ours and (9496, 77, 3) in ours
     assert {k: m3[k] for k in ours} == ours
 
 

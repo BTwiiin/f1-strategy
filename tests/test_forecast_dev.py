@@ -75,26 +75,34 @@ def test_eligible_origins_reproduce_m3(table):
     finally:
         con.close()
     # M3 also counted three empty stints superseded on the same out-lap (no targets).
-    assert m3 - ours == {(7787, 22, 3), (7787, 24, 3), (7787, 81, 3)}
+    assert m3 - ours == {(7787, 22, 3), (7787, 24, 2), (7787, 81, 3)}
     assert ours <= m3
-    # Restart-lap erratum (data_quality.md): 9496/77/3 lost a clean lap and is ineligible.
-    assert by_season == {2023: 653, 2024: 653}
-    assert (9496, 77, 3) not in ours | m3 and (9496, 77, 4) in ours  # same key types
+    # Restart-lap erratum (data_quality.md): 9496/77 from lap 7 lost a clean lap and is
+    # ineligible. Tyre-passage erratum: 20 eligible 2023 and 40 eligible 2024 origins were pit
+    # passages on the same set; 9496/77 is stint 2 from lap 7 and stint 3 from lap 23 since its
+    # lap-1 red-flag passage joined stint 1.
+    assert by_season == {2023: 633, 2024: 613}
+    assert (9496, 77, 2) not in ours | m3 and (9496, 77, 3) in ours  # same key types
 
 
 # L1 races and the hard cases each one exercises (origins as session, driver, stint):
-# - Australia 2023 (7787): shifted boundaries after red flags; origins whose out-lap also
-#   starts a superseded empty stint (20, 3) and (22, 4); a lap deletion before t0.
+# - Australia 2023 (7787): shifted boundaries after red flags; an origin whose out-lap also
+#   starts a superseded empty stint (22, 4); a shifted set that a red-flag pit passage
+#   continued (20, 2; stint 3 before the tyre-passage erratum); a lap deletion before t0.
 # - Monaco 2023 (9094): shifted boundaries, wet transition, a deletion.
 # - Austria 2023 (9118): track-limit deletions changing the clean-lap count and B0 window
 #   (no deletion in 2023-2024 flips eligibility itself; these change its input).
 # - Japan 2024 (9496): red flag on lap 1, so few laps known at early origins; a deletion.
-# - Qatar 2024 (9655): VSC upgraded to SC, several stops in one neutralisation; a deletion.
+# - Qatar 2024 (9655): VSC upgraded to SC, several stops in one neutralisation, the safety
+#   car through the pit lane inside (81, 2); a deletion.
+# Stint numbers count tyre sets (tyre-passage erratum): 9118/44/2, 9118/22/3 and 9496/11/2
+# were stints 3, 4 and 3 before it; the safety car led the field through the pit lane on
+# lap 2 at Austria and the field passed it under the lap-1 red flag at Japan.
 L1_ORIGINS = {
-    7787: [(1, 2), (20, 3), (22, 4), (1, 3)],
+    7787: [(1, 2), (20, 2), (22, 4), (1, 3)],
     9094: [(23, 2)],
-    9118: [(44, 3), (22, 4)],
-    9496: [(11, 3)],
+    9118: [(44, 2), (22, 3)],
+    9496: [(11, 2)],
     9655: [(81, 2)],
 }
 
@@ -276,9 +284,10 @@ def test_unsupported_origins_in_2024(table):
         acc.close()
     keys = zip(sub["session_key"], sub["driver_number"], sub["stint_number"], strict=True)
     flagged = {k for k, f in zip(keys, flags, strict=True) if f}
-    # Restart-lap erratum (data_quality.md): 9496/77/3 is no longer eligible.
-    assert keep.sum() == 653 and flags.sum() == 3
-    assert (9496, 77, 3) not in set(
+    # Restart-lap erratum (data_quality.md): 9496/77 from lap 7 (stint 2) is no longer
+    # eligible; tyre-passage erratum: 40 eligible dry 2024 origins were pit passages.
+    assert keep.sum() == 613 and flags.sum() == 3
+    assert (9496, 77, 2) not in set(
         zip(sub["session_key"], sub["driver_number"], sub["stint_number"], strict=True)
     )
     assert flagged == {(9515, 14, 4), (9523, 18, 3), (9523, 24, 2)}
@@ -289,7 +298,9 @@ def test_unsupported_origins_in_2024(table):
 def test_support_counting_reproduces_n1_walk_forward():
     """The support counting of the forecast side, fed N1's sample (clean race laps of all
     earlier races, final classification, reference age 3), reproduces N1's A_max for every
-    2024 training window and C-code (notebooks/results/N1.json)."""
+    2024 training window and C-code (notebooks/results/N1.json), apart from the recorded
+    tyre-passage erratum change: C2 is 45, not 46, in every window (Melbourne 2023 tyre ages,
+    data_quality.md)."""
     n1 = json.loads(N1_RESULTS.read_text())["walk_forward_a_max"]
     acc = load.open_dev(DB_DIR)
     try:
@@ -310,4 +321,5 @@ def test_support_counting_reproduces_n1_walk_forward():
         )  # fmt: skip
         for c in n1:
             got[c].append(a_max(prof, c, th) or 0)
-    assert len(windows) == 24 and got == n1
+    assert len(windows) == 24 and n1["C2"] == [46] * 24
+    assert got == {**n1, "C2": [45] * 24}

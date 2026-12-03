@@ -1,4 +1,5 @@
--- One row per stop, keyed by in-lap, from stint boundaries, pit-out laps and pit records.
+-- One row per stop, keyed by in-lap, from stint boundaries, OpenF1 continuations (same set,
+-- stints_clean), pit-out laps and pit records.
 -- Every source is known by the end of the out-lap (pit exit happens during it), so the row is
 -- available once the out-lap's own status is decided, or later if a pit record says so.
 
@@ -8,6 +9,11 @@ WITH src AS (
            NULL::DOUBLE AS lane_duration, NULL::DOUBLE AS stop_duration,
            available_at AS event_at
     FROM stints_clean WHERE stint_number > 1
+    UNION ALL
+    -- A passage OpenF1 recorded as a stint on the same set (stints_clean): not a tyre change,
+    -- decided when that record is.
+    SELECT session_key, driver_number, lap_start - 1, 'continuation', NULL, NULL, decided_at
+    FROM stint_bounds WHERE continuation
     UNION ALL
     SELECT session_key, driver_number, lap_number - 1, 'pit_out', NULL, NULL, t_begin
     FROM lap_base WHERE pit_out AND lap_number > 1
