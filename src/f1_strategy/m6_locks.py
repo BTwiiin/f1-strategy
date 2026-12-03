@@ -33,7 +33,9 @@ REPO = Path(__file__).resolve().parents[2]
 LOCK_FILE = "config/m6_locks.toml"
 OUT_DIR = "reports/m6_models"
 
-S0A, S0B, M5_RERUN = "3619314", "a18475b", "2e55973"
+# M5_RERUN: the commit of the latest M5 rerun (the tyre-passage erratum; before it 2e55973,
+# the restart-lap erratum).
+S0A, S0B, M5_RERUN = "3619314", "a18475b", "94f896a"
 FC = "src/f1_strategy/forecast/"
 B2_PATH = FC + "b2.py"
 
