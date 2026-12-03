@@ -1,0 +1,230 @@
+{
+  "checks": {
+    "no_nondry_race_in_history": {
+      "detail": "22 windows checked; non-dry races found: {}; the tau^2 races are a subset of the B2 history races by the code (forecast/b2race.py:313-323), no M5 output records them",
+      "pass": true
+    },
+    "nondry_only_in_all_eligible": {
+      "detail": "22 non-dry origins in races [9558]; none scored",
+      "pass": true
+    },
+    "scored_block_unchanged": {
+      "detail": "dry common-set summary equals M5 'scored'; all-eligible equals M5",
+      "pass": true
+    }
+  },
+  "nondry_races": [
+    9558
+  ],
+  "origins": {
+    "all": 635,
+    "dry": 613,
+    "nondry": 22,
+    "scored": 598
+  },
+  "summary_dry": {
+    "by_start_band": {
+      "1-15": {
+        "any": 2,
+        "d": 2,
+        "delta": 1,
+        "g": 2,
+        "origins": 160
+      },
+      "16-30": {
+        "any": 121,
+        "d": 111,
+        "delta": 68,
+        "g": 121,
+        "origins": 211
+      },
+      "31-45": {
+        "any": 153,
+        "d": 140,
+        "delta": 92,
+        "g": 153,
+        "origins": 183
+      },
+      "46+": {
+        "any": 54,
+        "d": 54,
+        "delta": 43,
+        "g": 54,
+        "origins": 59
+      }
+    },
+    "d": {
+      "origins_with_update": 307,
+      "parameters": 1539,
+      "reasons": {
+        "bootstrap_not_converged": 9,
+        "bootstrap_not_estimable": 277,
+        "drivers": 162,
+        "not_estimable": 356,
+        "tau2_races": 190,
+        "updated": 545
+      },
+      "updated": 545
+    },
+    "delta": {
+      "origins_with_update": 204,
+      "parameters": 927,
+      "reasons": {
+        "bootstrap_not_converged": 3,
+        "bootstrap_not_estimable": 80,
+        "drivers": 171,
+        "not_estimable": 197,
+        "tau2_races": 272,
+        "updated": 204
+      },
+      "updated": 204
+    },
+    "g": {
+      "origins_with_update": 330,
+      "parameters": 612,
+      "reasons": {
+        "bootstrap_not_converged": 6,
+        "bootstrap_not_estimable": 130,
+        "drivers": 10,
+        "not_estimable": 136,
+        "updated": 330
+      },
+      "updated": 330
+    },
+    "origins": 613,
+    "origins_any_update": 330,
+    "origins_without_current_race_laps": 1
+  },
+  "summary_nondry": {
+    "by_start_band": {
+      "1-15": {
+        "any": 0,
+        "d": 0,
+        "delta": 0,
+        "g": 0,
+        "origins": 1
+      },
+      "16-30": {
+        "any": 0,
+        "d": 0,
+        "delta": 0,
+        "g": 0,
+        "origins": 1
+      },
+      "31-45": {
+        "any": 0,
+        "d": 0,
+        "delta": 0,
+        "g": 0,
+        "origins": 18
+      },
+      "46+": {
+        "any": 0,
+        "d": 0,
+        "delta": 0,
+        "g": 0,
+        "origins": 2
+      }
+    },
+    "d": {
+      "origins_with_update": 0,
+      "parameters": 66,
+      "reasons": {
+        "not_estimable": 66
+      },
+      "updated": 0
+    },
+    "delta": {
+      "origins_with_update": 0,
+      "parameters": 44,
+      "reasons": {
+        "not_estimable": 44
+      },
+      "updated": 0
+    },
+    "g": {
+      "origins_with_update": 0,
+      "parameters": 22,
+      "reasons": {
+        "not_estimable": 22
+      },
+      "updated": 0
+    },
+    "origins": 22,
+    "origins_any_update": 0,
+    "origins_without_current_race_laps": 0
+  },
+  "summary_scored": {
+    "by_start_band": {
+      "1-15": {
+        "any": 2,
+        "d": 2,
+        "delta": 1,
+        "g": 2,
+        "origins": 158
+      },
+      "16-30": {
+        "any": 118,
+        "d": 108,
+        "delta": 67,
+        "g": 118,
+        "origins": 208
+      },
+      "31-45": {
+        "any": 153,
+        "d": 140,
+        "delta": 92,
+        "g": 153,
+        "origins": 179
+      },
+      "46+": {
+        "any": 48,
+        "d": 48,
+        "delta": 38,
+        "g": 48,
+        "origins": 53
+      }
+    },
+    "d": {
+      "origins_with_update": 298,
+      "parameters": 1504,
+      "reasons": {
+        "bootstrap_not_converged": 9,
+        "bootstrap_not_estimable": 270,
+        "drivers": 162,
+        "not_estimable": 350,
+        "tau2_races": 183,
+        "updated": 530
+      },
+      "updated": 530
+    },
+    "delta": {
+      "origins_with_update": 198,
+      "parameters": 907,
+      "reasons": {
+        "bootstrap_not_converged": 3,
+        "bootstrap_not_estimable": 80,
+        "drivers": 171,
+        "not_estimable": 193,
+        "tau2_races": 262,
+        "updated": 198
+      },
+      "updated": 198
+    },
+    "g": {
+      "origins_with_update": 321,
+      "parameters": 597,
+      "reasons": {
+        "bootstrap_not_converged": 6,
+        "bootstrap_not_estimable": 126,
+        "drivers": 10,
+        "not_estimable": 134,
+        "updated": 321
+      },
+      "updated": 321
+    },
+    "origins": 598,
+    "origins_any_update": 321,
+    "origins_without_current_race_laps": 1
+  }
+}
