@@ -1,6 +1,6 @@
 {
   "provenance": {
-    "head": "2e559733af552c35235e2ba0237ce0ffa6c278e8",
+    "head": "94f896a300cf476a4a69d496ebb5e002393c7e55",
     "tracked_tree_clean": true,
     "runner_tracked": true
   },
@@ -13,201 +13,201 @@
     {
       "session_key": 9472,
       "training_races": 20,
-      "g": 0.05152072460025532,
+      "g": 0.05151967436945163,
       "step": null,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.00447927539974468
+      "minus_fuel_median": -0.004480325630548371
     },
     {
       "session_key": 9480,
       "training_races": 21,
-      "g": 0.05267333143339908,
-      "step": 0.0011526068331437558,
+      "g": 0.052672621967503656,
+      "step": 0.001152947598052026,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.003326668566600924
+      "minus_fuel_median": -0.003327378032496345
     },
     {
       "session_key": 9488,
       "training_races": 22,
-      "g": 0.052841588802526145,
-      "step": 0.00016825736912706724,
+      "g": 0.05284096808286889,
+      "step": 0.00016834611536523103,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0031584111974738566
+      "minus_fuel_median": -0.0031590319171311138
     },
     {
       "session_key": 9496,
       "training_races": 23,
-      "g": 0.05293747374916311,
-      "step": 9.588494663696767e-05,
+      "g": 0.05293701006731307,
+      "step": 9.604198444418399e-05,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.003062526250836889
+      "minus_fuel_median": -0.0030629899326869298
     },
     {
       "session_key": 9673,
       "training_races": 24,
-      "g": 0.05409069596960502,
-      "step": 0.0011532222204419101,
+      "g": 0.05409015959568634,
+      "step": 0.001153149528373268,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0019093040303949788
+      "minus_fuel_median": -0.0019098404043136619
     },
     {
       "session_key": 9507,
       "training_races": 25,
-      "g": 0.054395156851631245,
-      "step": 0.00030446088202622235,
+      "g": 0.05439465824670761,
+      "step": 0.0003044986510212719,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0016048431483687564
+      "minus_fuel_median": -0.00160534175329239
     },
     {
       "session_key": 9515,
       "training_races": 26,
-      "g": 0.054422291980359694,
-      "step": 2.7135128728449087e-05,
+      "g": 0.05442169707568294,
+      "step": 2.7038828975325946e-05,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0015777080196403073
+      "minus_fuel_median": -0.001578302924317064
     },
     {
       "session_key": 9523,
       "training_races": 27,
-      "g": 0.05346242363848513,
-      "step": -0.000959868341874566,
+      "g": 0.05346190719498141,
+      "step": -0.0009597898807015282,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0025375763615148733
+      "minus_fuel_median": -0.002538092805018592
     },
     {
       "session_key": 9531,
       "training_races": 28,
-      "g": 0.054109359975765416,
-      "step": 0.0006469363372802878,
+      "g": 0.05410885085022642,
+      "step": 0.0006469436552450081,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0018906400242345855
+      "minus_fuel_median": -0.0018911491497735841
     },
     {
       "session_key": 9539,
       "training_races": 28,
-      "g": 0.054109359975765416,
+      "g": 0.05410885085022642,
       "step": 0.0,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0018906400242345855
+      "minus_fuel_median": -0.0018911491497735841
     },
     {
       "session_key": 9550,
       "training_races": 29,
-      "g": 0.054344849917661954,
-      "step": 0.00023548994189653838,
+      "g": 0.05434421548195566,
+      "step": 0.00023536463172924016,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0016551500823380472
+      "minus_fuel_median": -0.001655784518044344
     },
     {
       "session_key": 9558,
       "training_races": 30,
-      "g": 0.052243161112461176,
-      "step": -0.0021016888052007784,
+      "g": 0.052242558386556816,
+      "step": -0.0021016570953988414,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0037568388875388256
+      "minus_fuel_median": -0.0037574416134431854
     },
     {
       "session_key": 9566,
       "training_races": 30,
-      "g": 0.052243161112461176,
+      "g": 0.052242558386556816,
       "step": 0.0,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0037568388875388256
+      "minus_fuel_median": -0.0037574416134431854
     },
     {
       "session_key": 9574,
       "training_races": 31,
-      "g": 0.05172890592039815,
-      "step": -0.0005142551920630234,
+      "g": 0.05172837782458228,
+      "step": -0.0005141805619745324,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.004271094079601849
+      "minus_fuel_median": -0.004271622175417718
     },
     {
       "session_key": 9582,
       "training_races": 32,
-      "g": 0.05225278510939957,
-      "step": 0.0005238791890014166,
+      "g": 0.05225220046384528,
+      "step": 0.0005238226392629969,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0037472148906004324
+      "minus_fuel_median": -0.003747799536154721
     },
     {
       "session_key": 9590,
       "training_races": 33,
-      "g": 0.05175857476223175,
-      "step": -0.0004942103471678172,
+      "g": 0.05175793580513707,
+      "step": -0.0004942646587082072,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.00424142523776825
+      "minus_fuel_median": -0.004242064194862928
     },
     {
       "session_key": 9598,
       "training_races": 34,
-      "g": 0.05195939078733908,
-      "step": 0.00020081602510732544,
+      "g": 0.05195879807718684,
+      "step": 0.0002008622720497677,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.004040609212660924
+      "minus_fuel_median": -0.00404120192281316
     },
     {
       "session_key": 9606,
       "training_races": 35,
-      "g": 0.05215835071132747,
-      "step": 0.0001989599239883913,
+      "g": 0.0521577946291313,
+      "step": 0.00019899655194446225,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.003841649288672533
+      "minus_fuel_median": -0.003842205370868698
     },
     {
       "session_key": 9617,
       "training_races": 36,
-      "g": 0.05185051216191635,
-      "step": -0.00030783854941111854,
+      "g": 0.05184997548358291,
+      "step": -0.0003078191455483936,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.004149487838083651
+      "minus_fuel_median": -0.004150024516417092
     },
     {
       "session_key": 9625,
       "training_races": 37,
-      "g": 0.05232268152513317,
-      "step": 0.0004721693632168192,
+      "g": 0.05232215730983251,
+      "step": 0.0004721818262495986,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.0036773184748668322
+      "minus_fuel_median": -0.003677842690167493
     },
     {
       "session_key": 9644,
       "training_races": 38,
-      "g": 0.051891154040884964,
-      "step": -0.00043152748424820503,
+      "g": 0.05189060513690453,
+      "step": -0.0004315521729279792,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.004108845959115037
+      "minus_fuel_median": -0.004109394863095472
     },
     {
       "session_key": 9655,
       "training_races": 39,
-      "g": 0.0522807815193252,
-      "step": 0.0003896274784402354,
+      "g": 0.052280259983148746,
+      "step": 0.00038965484624421676,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.003719218480674802
+      "minus_fuel_median": -0.0037197400168512557
     },
     {
       "session_key": 9662,
       "training_races": 40,
-      "g": 0.05222009954104401,
-      "step": -6.0681978281192095e-05,
+      "g": 0.05221961300035625,
+      "step": -6.0646982792497695e-05,
       "in_fuel_range": true,
-      "minus_fuel_median": -0.003779900458955994
+      "minus_fuel_median": -0.0037803869996437534
     }
   ],
   "summary": {
     "windows": 23,
     "in_fuel_range": 23,
-    "min": 0.05152072460025532,
-    "median": 0.0522807815193252,
-    "max": 0.054422291980359694,
-    "first": 0.05152072460025532,
-    "last": 0.05222009954104401,
-    "last_minus_first": 0.0006993749407886857,
-    "max_abs_step": 0.0021016888052007784,
-    "median_abs_step": 0.00034873301392567696,
-    "abs_step_first_half": 0.0006223228005778676,
-    "abs_step_second_half": 0.0003267241391750495
+    "min": 0.05151967436945163,
+    "median": 0.052280259983148746,
+    "max": 0.05442169707568294,
+    "first": 0.05151967436945163,
+    "last": 0.05221961300035625,
+    "last_minus_first": 0.0006999386309046174,
+    "max_abs_step": 0.0021016570953988414,
+    "median_abs_step": 0.0003487369958963052,
+    "abs_step_first_half": 0.000622343451755084,
+    "abs_step_second_half": 0.00032672560524569567
   },
   "context_N2_per_race_median_first_lap_6": {
     "2023": 0.055584,
