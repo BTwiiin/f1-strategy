@@ -567,7 +567,7 @@ Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes a
 - **B2 + race is borderline.** The paired B2 + race − B2 MAE difference has a 90 % interval that touches 0 at every horizon (−0.035 to −0.038 s; upper bounds +0.001 to +0.006 s; before the tyre-passage erratum −0.031 to −0.037 s and +0.002 to +0.010 s). Its verdict is taken under D9 with that interval.
 - **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.039 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
 - **Post-stop level error is still positive:** +0.17 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.
-- **Early origins almost never update:** 2 of the 162 dry eligible origins starting at laps 1–15 get any update (M6-S2; the 163 recorded in M5 included 1 non-dry origin, which gets none). There, pre-race information is the only route to race-specific parameters.
+- **Early origins almost never update:** 2 of the 160 dry eligible origins starting at laps 1–15 get any update (M6-S2, after the tyre-passage erratum; 2 of 162 before it, and the 163 recorded in M5 included 1 non-dry origin, which gets none). There, pre-race information is the only route to race-specific parameters.
 - **Team degradation:** check team-level degradation before fixing F3.
 
 **M7**
