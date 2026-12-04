@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from f1_strategy import config, m6_diagnostics, m6_locks, m6_provenance
+from f1_strategy.forecast import metrics
 from f1_strategy.m6_locks import OUT_DIR, REPO, GuardError
 
 M5 = REPO / "reports" / "m5_baselines"
@@ -178,6 +179,7 @@ S5_PAIRS = (("B1", "B0"), ("B2", "B1"), ("B2", "B0"), (B2RACE, "B2"))
 # Stated before the run: both h = 10 intervals published in M5 contain 0 (M6 decisions).
 S5_PREDETERMINED = {"B1-B0", f"{B2RACE}-B2"}
 PREDETERMINED = "predetermined by the published M5 interval"
+BANDS_LABEL = "descriptive (D42): not a D9 test, not counted in D43"
 COMMON_ORIGINS, COMMON_TARGET_LAPS = 598, 7355  # the M5 S7 common scored set
 S5_SEASON = 2024
 
@@ -201,6 +203,8 @@ def s5_errors(scored: list[dict], b2race: list[dict]) -> dict[str, np.ndarray]:
     raises unless every model has a finite forecast for every row and the set is the S7 one."""
     keys = [(*_key(r), int(r["stint_lap"])) for r in scored]
     race_fc = {(*_key(r), int(r["stint_lap"])): float(r[B2RACE]) for r in b2race}
+    # D42 start laps: the column M5 used for its start-band split (B2 + race forecasts).
+    start = {(*_key(r), int(r["stint_lap"])): int(r["lap_start"]) for r in b2race}
     fc = {m: np.array([float(r[m]) for r in scored]) for m in ("B0", "B1", "B2")}
     fc[B2RACE] = np.array([race_fc.get(k, np.nan) for k in keys])
     origins = {k[:3] for k in keys}
@@ -214,7 +218,52 @@ def s5_errors(scored: list[dict], b2race: list[dict]) -> dict[str, np.ndarray]:
     out = {m: np.abs(v - obs) for m, v in fc.items()}
     out["race"] = np.array([k[0] for k in keys])
     out["stint_lap"] = np.array([k[3] for k in keys])
+    out["origin"] = np.array([k[:3] for k in keys])
+    out["lap_start"] = np.array([start[k] for k in keys])
     return out
+
+
+def s5_comparisons(err: dict[str, np.ndarray], round_: np.ndarray, s) -> dict[str, dict]:
+    from f1_strategy import m6_verdict
+
+    out = {}
+    for a, b in S5_PAIRS:
+        fig = m6_verdict.figures(err[a], err[b], err["race"], err["stint_lap"], round_, s)
+        out[f"{a}-{b}"] = {"figures": fig, "decision": m6_verdict.decide(fig, s)}
+    return out
+
+
+def start_bands(err: dict[str, np.ndarray], s) -> dict:
+    """D42, descriptive: per M5 origin start-lap band, the counts, each model's pooled MAE and
+    every S5 paired difference at each horizon, with the main comparison's arguments."""
+    from f1_strategy.baseline_run import START_BANDS, _band
+
+    horizons = sorted({s.primary_horizon, *s.noninferiority_horizons})
+    models = sorted({m for p in S5_PAIRS for m in p})
+    bands = {}
+    for lo, hi in START_BANDS:
+        m = (err["lap_start"] >= lo) & (err["lap_start"] <= hi)
+        sl, race = err["stint_lap"][m], err["race"][m]
+        blk = {
+            "origins": int(np.unique(err["origin"][m], axis=0).shape[0]) if m.any() else 0,
+            "target_laps": int(m.sum()),
+            "mae": {x: {} for x in models},
+            "paired": {f"{a}-{b}": {} for a, b in S5_PAIRS},
+        }
+        for h in horizons:
+            k = sl <= h
+            for x in models:
+                blk["mae"][x][h] = metrics.pooled(err[x][m], sl, h)[0] if k.any() else None
+            for a, b in S5_PAIRS:
+                blk["paired"][f"{a}-{b}"][h] = (
+                    metrics.paired_mae_difference(
+                        err[a][m][k], err[b][m][k], race[k], s.n_boot, s.seed, s.ci_level
+                    )
+                    if k.any()
+                    else None
+                )
+        bands[_band(lo)] = blk
+    return {"label": BANDS_LABEL, "bands": bands}
 
 
 def check_reproduction(paired: dict[str, dict], m5: dict[str, dict]) -> None:
@@ -252,10 +301,7 @@ def stage_s5(ctx: dict) -> None:
         raise StageError(f"scored races outside the {S5_SEASON} calendar: {missing}")
     round_ = np.array([round_of[k] for k in err["race"].tolist()])
 
-    comparisons = {}
-    for a, b in S5_PAIRS:
-        fig = m6_verdict.figures(err[a], err[b], err["race"], err["stint_lap"], round_, s)
-        comparisons[f"{a}-{b}"] = {"figures": fig, "decision": m6_verdict.decide(fig, s)}
+    comparisons = s5_comparisons(err, round_, s)
     check_reproduction({p: c["figures"]["paired"] for p, c in comparisons.items()}, m5_paired)
     for p in S5_PREDETERMINED:
         d = comparisons[p]["decision"]
@@ -282,6 +328,7 @@ def stage_s5(ctx: dict) -> None:
             "D20: B2 remains the structural base whatever its verdict.",
         },
         "decisive_tests": {"this_stage": len(S5_PAIRS), "d43_maximum": 17},
+        "start_bands": start_bands(err, s),  # computed after every verdict; read by none
     }
     for p, c in comparisons.items():
         d = c["decision"]

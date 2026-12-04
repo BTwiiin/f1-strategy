@@ -37,7 +37,7 @@ def _rows(n_origins=2, laps=3):
             key = {"session_key": "1", "driver_number": str(o + 1), "stint_number": "2"}
             scored.append({**key, "stint_lap": str(j), "observed": "90.0",
                            "B0": "90.5", "B1": "90.4", "B2": "90.3"})  # fmt: skip
-            b2race.append({**key, "stint_lap": str(j), "B2_race": "90.2"})
+            b2race.append({**key, "stint_lap": str(j), "lap_start": "10", "B2_race": "90.2"})
     return scored, b2race
 
 
@@ -68,3 +68,45 @@ def test_reproduction_check_is_exact():
     with pytest.raises(m6_run.StageError, match="B1-B0 h=15 sd") as e:
         m6_run.check_reproduction(paired, m5)
     assert "0.037000000000000005" in str(e.value) and "0.037" in str(e.value)
+
+
+def _common_set_rows():
+    """598 origins / 7,355 target laps in 20 races; start laps cover every band boundary."""
+    rng = np.random.default_rng(0)
+    starts = [1, 15, 16, 30, 31, 45, 46, 70]
+    scored, b2race = [], []
+    for o in range(598):
+        key = {"session_key": str(100 + o % 20), "driver_number": str(o), "stint_number": "2"}
+        start = starts[o % len(starts)]
+        for j in range(1, 13 + (o < 179)):  # 179 x 13 + 419 x 12 = 7,355
+            obs = 90 + rng.normal()
+            fc = {m: repr(obs + rng.normal(0, 0.7)) for m in ("B0", "B1", "B2")}
+            scored.append({**key, "stint_lap": str(j), "observed": repr(obs), **fc})
+            b2race.append({**key, "stint_lap": str(j), "lap_start": str(start),
+                           "B2_race": repr(obs + rng.normal(0, 0.7))})  # fmt: skip
+    return scored, b2race
+
+
+def test_start_bands_partition_the_common_set_and_leave_verdicts_unchanged():
+    from f1_strategy.m6_verdict import VerdictSettings
+
+    s = VerdictSettings.from_config()
+    s = VerdictSettings(**{**s.__dict__, "n_boot": 50})
+    err = m6_run.s5_errors(*_common_set_rows())
+    round_ = err["race"] - 99
+    before = m6_run.s5_comparisons(err, round_, s)
+    blk = m6_run.start_bands(err, s)
+    after = m6_run.s5_comparisons(err, round_, s)
+    assert before == after
+    assert blk["label"] == "descriptive (D42): not a D9 test, not counted in D43"
+    bands = blk["bands"]
+    assert list(bands) == ["1-15", "16-30", "31-45", "46+"]
+    assert sum(b["origins"] for b in bands.values()) == 598
+    assert sum(b["target_laps"] for b in bands.values()) == 7355
+    m = err["lap_start"] >= 46
+    k = err["stint_lap"][m] <= 10
+    ref = m6_run.metrics.paired_mae_difference(
+        err["B2"][m][k], err["B1"][m][k], err["race"][m][k], 50, s.seed, s.ci_level
+    )
+    assert bands["46+"]["paired"]["B2-B1"][10] == ref
+    assert bands["46+"]["mae"]["B0"][10] == np.mean(err["B0"][m][k])
