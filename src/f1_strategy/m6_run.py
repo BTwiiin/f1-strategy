@@ -170,10 +170,130 @@ def stage_s3(ctx: dict) -> None:
     _finish("s3", ctx, {"s3_extremes.json": res})
 
 
+# --- M6-S5: baseline verdicts (D22-D27) ------------------------------------------------------
+
+B2RACE = "B2_race"
+# (complex, simpler); the M5 key is "complex-simpler".
+S5_PAIRS = (("B1", "B0"), ("B2", "B1"), ("B2", "B0"), (B2RACE, "B2"))
+# Stated before the run: both h = 10 intervals published in M5 contain 0 (M6 decisions).
+S5_PREDETERMINED = {"B1-B0", f"{B2RACE}-B2"}
+PREDETERMINED = "predetermined by the published M5 interval"
+COMMON_ORIGINS, COMMON_TARGET_LAPS = 598, 7355  # the M5 S7 common scored set
+S5_SEASON = 2024
+
+
+class StageError(RuntimeError):
+    pass
+
+
+def round_map(acc, season: int = S5_SEASON) -> dict[int, int]:
+    """Round -> race session key: position in the season's full race calendar by event order
+    (the forecast pipeline's schedule; every race, dry or not)."""
+    from f1_strategy.forecast import origins
+    from f1_strategy.forecast.information import AsOf
+
+    rows = origins._Schedule(AsOf(acc)).row
+    return {r["race_index"]: k for k, r in rows.items() if r["season"] == season}
+
+
+def s5_errors(scored: list[dict], b2race: list[dict]) -> dict[str, np.ndarray]:
+    """Absolute errors of every model on the common scored set, plus race and stint lap. D27:
+    raises unless every model has a finite forecast for every row and the set is the S7 one."""
+    keys = [(*_key(r), int(r["stint_lap"])) for r in scored]
+    race_fc = {(*_key(r), int(r["stint_lap"])): float(r[B2RACE]) for r in b2race}
+    fc = {m: np.array([float(r[m]) for r in scored]) for m in ("B0", "B1", "B2")}
+    fc[B2RACE] = np.array([race_fc.get(k, np.nan) for k in keys])
+    origins = {k[:3] for k in keys}
+    problems = {m: int((~np.isfinite(v)).sum()) for m, v in fc.items() if not np.isfinite(v).all()}
+    if problems or (len(origins), len(keys)) != (COMMON_ORIGINS, COMMON_TARGET_LAPS):
+        raise StageError(
+            f"D27: rows without a finite forecast {problems}; common set {len(origins)} origins"
+            f" / {len(keys)} target laps, expected {COMMON_ORIGINS} / {COMMON_TARGET_LAPS}"
+        )
+    obs = np.array([float(r["observed"]) for r in scored])
+    out = {m: np.abs(v - obs) for m, v in fc.items()}
+    out["race"] = np.array([k[0] for k in keys])
+    out["stint_lap"] = np.array([k[3] for k in keys])
+    return out
+
+
+def check_reproduction(paired: dict[str, dict], m5: dict[str, dict]) -> None:
+    """Every paired estimate, bound and SD equals the M5 value exactly (no tolerance)."""
+    bad = [
+        f"{pair} h={h} {f}: M6 {v[f]!r} vs M5 {m5[pair][str(h)][f]!r}"
+        for pair, by_h in paired.items()
+        for h, v in by_h.items()
+        for f in ("estimate", "lower", "upper", "sd")
+        if v[f] != m5[pair][str(h)][f]
+    ]
+    if bad:
+        raise StageError("paired figures differ from M5:\n" + "\n".join(bad))
+
+
+def stage_s5(ctx: dict) -> None:
+    """M6-S5: the four baseline D9 verdicts from the pinned M5 forecasts, with the locked
+    settings only (D26), the D24 ladder status and the D20 note."""
+    from f1_strategy import m6_verdict
+
+    s = m6_verdict.VerdictSettings.from_config()
+    res5 = json.loads((M5 / "results.json").read_text())
+    m5_paired = {**res5["paired"], **res5["b2_race"]["paired"]}
+    err = s5_errors(
+        _read_csv(M5 / "scored_set_2024.csv"), _read_csv(M5 / "b2race_forecasts_2024.csv")
+    )
+    acc = _access()
+    try:
+        rounds = round_map(acc)
+    finally:
+        acc.close()
+    round_of = {k: r for r, k in rounds.items()}
+    missing = sorted(set(err["race"].tolist()) - set(round_of))
+    if missing:
+        raise StageError(f"scored races outside the {S5_SEASON} calendar: {missing}")
+    round_ = np.array([round_of[k] for k in err["race"].tolist()])
+
+    comparisons = {}
+    for a, b in S5_PAIRS:
+        fig = m6_verdict.figures(err[a], err[b], err["race"], err["stint_lap"], round_, s)
+        comparisons[f"{a}-{b}"] = {"figures": fig, "decision": m6_verdict.decide(fig, s)}
+    check_reproduction({p: c["figures"]["paired"] for p, c in comparisons.items()}, m5_paired)
+    for p in S5_PREDETERMINED:
+        d = comparisons[p]["decision"]
+        if d["verdict"] != "drop" or "CI_INCLUDES_ZERO" not in d["reasons"]:
+            raise StageError(f"{p}: expected drop with CI_INCLUDES_ZERO, got {d}")
+        comparisons[p]["predetermined"] = PREDETERMINED
+
+    keep = {p: c["decision"]["verdict"] == "keep" for p, c in comparisons.items()}
+    half = {
+        k: "first" if s.first_half[0] <= r <= s.first_half[1] else "second"
+        for k, r in sorted(round_of.items())
+        if k in set(err["race"].tolist())
+    }
+    res = {
+        "settings": {**s.__dict__},
+        "rounds": rounds,
+        "scored_race_half": half,
+        "comparisons": comparisons,
+        "ladder": {
+            "B1_retained": keep["B1-B0"],
+            "B2_retained": keep["B2-B1"] and keep["B2-B0"],
+            "b2_race_increment_passed": keep[f"{B2RACE}-B2"],
+            "note": "D24: a rung is retained iff it passes D9 against every model below it. "
+            "D20: B2 remains the structural base whatever its verdict.",
+        },
+        "decisive_tests": {"this_stage": len(S5_PAIRS), "d43_maximum": 17},
+    }
+    for p, c in comparisons.items():
+        d = c["decision"]
+        print(f"{p}: {d['verdict']} {d['reasons']} gain {d['gain']:+.4f} s"
+              f"{' (' + PREDETERMINED + ')' if p in S5_PREDETERMINED else ''}")  # fmt: skip
+    _finish("s5", ctx, {"s5_verdicts.json": res})
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
-STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3}
+STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5}
 
 
 def main(argv: list[str] | None = None) -> None:
