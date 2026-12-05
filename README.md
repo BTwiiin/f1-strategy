@@ -24,16 +24,17 @@ Testing is walk-forward: each 2024 race is forecast using only what was known at
 
 ## Results so far
 
-All numbers are for 2024, on one shared set of 7355 laps from 598 stints in 21 dry races. MAE (mean absolute error) is the average gap between the forecast and the real lap time, in seconds, over the first 10 laps of each stint.
+All numbers are for 2024, on one shared set of 7355 laps from 598 forecast points (stints) in 21 dry races. MAE (mean absolute error) is the average gap between the forecast and the real lap time, in seconds, over the first 10 laps of each stint.
 
-| Model | MAE, first 10 laps | Change in MAE vs. the simpler model (90 % interval) | Verdict |
+| Model | MAE, first 10 laps | Gain over the simpler model (90 % interval) | Verdict |
 |---|---|---|---|
 | B0 | 1.400 s | — | baseline |
-| B1 | 1.380 s | vs. B0: −0.0204 s (−0.0833 to 0.0426) | not kept |
-| B2 | 0.660 s | vs. B1: −0.7195 s (−0.7853 to −0.6537)<br>vs. B0: −0.7398 s (−0.8369 to −0.6427) | kept |
-| B2 + race | 0.623 s | vs. B2: −0.0376 s (−0.0761 to 0.0009) | not kept |
+| B1 | 1.380 s | vs. B0: 0.020 s (−0.043 to 0.083) | not kept |
+| B2 | 0.660 s | vs. B1: 0.719 s (0.654 to 0.785)<br>vs. B0: 0.740 s (0.643 to 0.837) | kept |
+| B2 + race | 0.623 s | vs. B2: 0.038 s (−0.001 to 0.076) | not kept |
 
-- **Sources:** MAE and differences from [`reports/m5_baselines.md`](reports/m5_baselines.md); verdicts from [`reports/m6_models/s5_verdicts.json`](reports/m6_models/s5_verdicts.json).
+- **Sources:** MAE from [`reports/m5_baselines.md`](reports/m5_baselines.md); gains, intervals and verdicts from [`reports/m6_models/s5_verdicts.json`](reports/m6_models/s5_verdicts.json).
+- **Gain** is the simpler model's MAE minus the more complex model's MAE, so a positive gain means the complex model is more accurate. The reports print the opposite sign (complex minus simpler).
 - **B2 + race** is B2 updated with the laps already run in the current race.
 - **The 90 % interval** comes from resampling whole races, so it reflects race-to-race variation.
 - **Rule for keeping a model:** the gain is at least 0.023 s, and its interval excludes zero. The gain holds in both halves of the season and in at least 60 % of races. The model is not clearly worse at 5 and 15 laps.
@@ -41,6 +42,7 @@ All numbers are for 2024, on one shared set of 7355 laps from 598 stints in 21 d
 - **Why B2 + race is not kept:** the interval includes zero, and the gain holds in too few races. Both "not kept" verdicts were known in advance from the published intervals.
 - **What this means:** B2 is the model the next steps must beat.
 - **Caveat:** the "not clearly worse" check is labelled underpowered. With 21 races the intervals are wide, so it rejects good models more often than intended.
+- **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
 
 ## How the results are kept honest
 
@@ -48,7 +50,7 @@ The rules for every verdict were written down and committed before any result th
 - a standing restart after a red flag was counted as a clean lap;
 - a pit stop without a tyre change split one stint in two.
 
-Each fix follows a general rule (a stint is one tyre set), not the results. The expected change in results was written down before each rerun. Where one expected count did not match, the mismatch and its cause are recorded beside the original text. The old and new numbers both stay in the repository.
+The first was found after the forecast results were in, the second while inspecting the largest forecast errors. Each was fixed by a general data rule and accepted on evidence independent of the forecasts (lap times and the pit lane for the first; pit records and race control for the second), and every forecast result was recomputed. The expected change in results was written down before each rerun. Where one expected count did not match, the mismatch and its cause are recorded beside the original text. The old and new numbers both stay in the repository.
 
 ## What is next
 
