@@ -2,7 +2,7 @@
 # `python -m f1_strategy.m6_run lock --write` on a clean tree; never edited by hand.
 
 [meta]
-"head" = "96dd444a1012497a812dbffe21e1b8f1e1b4403b"
+"head" = "bcc5319057dab1a404005b29341c359460e208d7"
 
 [config_sections]
 "evaluation.d9" = { sha256 = "e5015489b578bcc3a6b3d105f75b184100dad9014d02ceaadeaf255a67cb0e2d", lock_commit = "3619314" }
@@ -104,7 +104,7 @@
 "src/f1_strategy/data/sql/track_status.sql" = { sha256 = "59d08f6181430a4ec61793427cfe5a3f14deb750f1ba6a91b16689c2398fd4d3", lock_commit = "94f896a" }
 "src/f1_strategy/forecast/__init__.py" = { sha256 = "5f004f928154f0c7688562b0eb9e686e9a85710f51996b89fd2baaf23df27eae", lock_commit = "94f896a" }
 "src/f1_strategy/forecast/b1.py" = { sha256 = "b7921209a71b36ddf4fafa4c26cb9a9ac8d9badd6faa204262ce1993a196eb86", lock_commit = "94f896a" }
-"src/f1_strategy/forecast/b2.py" = { sha256 = "0737a9ad84dc5990cec43bfac00145d25708e56fbc7f7e12d26b4e217810b395", lock_commit = "94f896a" }
+"src/f1_strategy/forecast/b2.py" = { sha256 = "a01d82357f9e512c8d3aa1bbca441a6d86ab9ed42c789259cc63bbf4f8644bf7", lock_commit = "94f896a", replaces = "0737a9ad84dc5990cec43bfac00145d25708e56fbc7f7e12d26b4e217810b395" }
 "src/f1_strategy/forecast/b2race.py" = { sha256 = "ac8019310570d237f67efc4b67344f854aea4c3caf4b2f0e861dafc68b33508d", lock_commit = "94f896a" }
 "src/f1_strategy/forecast/baselines.py" = { sha256 = "562af84fc3377fed0b8dee4690bbf48474b457abdb2e236f8370dd865e02664c", lock_commit = "94f896a" }
 "src/f1_strategy/forecast/harness.py" = { sha256 = "1005aab94da8c643a5cba2ba2e483d107fc4042b9bf5faf1b4741cde12aed838", lock_commit = "94f896a" }
