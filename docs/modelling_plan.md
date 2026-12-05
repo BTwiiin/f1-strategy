@@ -584,7 +584,7 @@ Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes a
   - It is reported beside D14 on 2024 and tested on 2025.
 
 **M8**
-- **B2 convergence robustness** before the holdout freeze (below).
+- **B2 convergence robustness** before the holdout freeze (below): **done** in M6-S6 (`f7a0626`, `e714d8b`, record `bc20acd`). The fixed-scale fallback (D4 implementation note) applies only where the D4 iteration does not converge in 100 iterations, and the recomputed S7 forecasts and B2 fits are byte-identical to the pinned M5 outputs.
 - **New compounds in 2025:** support, the prior for unsupported compounds, and B2 + race updates on them.
 
 ## Known risks before the holdout freeze
