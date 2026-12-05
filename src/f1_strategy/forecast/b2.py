@@ -34,6 +34,8 @@ from f1_strategy.simulation.support import SupportThresholds
 _MAD_TO_SD = 1.4826
 MAX_ITER = 100
 TOL = 1e-9  # s
+# Cap of the fixed-scale fallback in fit_history (D4 implementation note).
+MAX_ITER_FIXED = 10_000
 
 
 @dataclass(frozen=True)
@@ -104,8 +106,11 @@ def fit_history(
     k: float,
 ) -> B2Fit | None:
     """Huber fit by IRLS; the scale is the MAD-based SD of the current residuals, re-estimated
-    every iteration (D4). ``None`` if the design is rank-deficient (or there are no laps);
-    raises if IRLS does not converge."""
+    every iteration (D4). ``None`` if the design is rank-deficient (or there are no laps).
+    If the joint iteration has not converged after ``MAX_ITER`` (slow convergence or a
+    cycle), the scale is frozen at its iteration-``MAX_ITER`` value and IRLS continues with
+    that fixed scale, a convex problem, to ``TOL``; ``iterations > MAX_ITER`` marks it.
+    Raises if that also fails within ``MAX_ITER_FIXED`` iterations."""
     if y.size == 0:
         return None
     compounds = tuple(sorted(set(compound.tolist())))
@@ -132,7 +137,19 @@ def fit_history(
         if done:
             break
     else:
-        raise RuntimeError(f"B2 Huber fit did not converge in {MAX_ITER} iterations")
+        for extra in range(1, MAX_ITER_FIXED + 1):  # noqa: B007 (reported after the loop)
+            r = y - x @ coef - mu[idx]
+            w = np.minimum(1.0, k * scale / np.maximum(np.abs(r), 1e-300))
+            new, mu = _weighted_within(x, y, w, idx, n)
+            done = np.max(np.abs(new - coef)) < TOL
+            coef = new
+            if done:
+                break
+        else:
+            raise RuntimeError(
+                f"B2 Huber fit did not converge in {MAX_ITER} + {MAX_ITER_FIXED} iterations"
+            )
+        iterations = MAX_ITER + extra
     nc = len(compounds)
     return B2Fit(
         compounds=compounds,

@@ -61,6 +61,7 @@ Decisions are provisional until the experiments that use them (M5, M6) are compl
   - residuals have a robust SD of 0.39 s against a plain SD of 0.61–0.65 s;
   - excess kurtosis is 9–30;
   - 13 % of residuals lie beyond 1.96 robust SDs, and three quarters of those are slow laps (`N4:tails`).
+- **Implementation note (M6, convergence fallback):** the B2 history fit iterates Huber IRLS with the scale re-estimated every iteration, up to 100 iterations. Only if that iteration has not converged by then (slow convergence or a cycle), the scale is frozen at its value in iteration 100 and IRLS continues with that fixed scale to the same tolerance. With a fixed scale the problem is convex and the iteration cannot cycle. A cap of 10,000 further iterations raises an error, as before. The estimate is the Huber M-estimate with this loss and k at the frozen MAD-based scale; the reported scale stays the MAD-based SD of the final residuals, and an iteration count above 100 marks the fallback. Every fit that converges within 100 iterations is unchanged. No real 2024 B2 history fit used the fallback: all converged within 100 iterations (at most 28 in `b2_fits_2024.json`).
 
 ### D5 Intervals (structural)
 - **Predictive intervals:** split conformal by horizon.
