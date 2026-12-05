@@ -337,10 +337,57 @@ def stage_s5(ctx: dict) -> None:
     _finish("s5", ctx, {"s5_verdicts.json": res})
 
 
+# --- M6-S6: B2 convergence robustness, byte identity of the S7 outputs -----------------------
+
+# Pinned stage-a outputs that must stay byte-identical; key: M5 file name, value: s6 copy.
+S6_FILES = {
+    "forecasts_2024.csv": "s6_forecasts_2024.csv",
+    "b2_fits_2024.json": "s6_b2_fits_2024.json",
+}
+
+
+def s6_compare(files: dict[str, bytes], lock: dict) -> dict[str, dict]:
+    """sha256 of each recomputed stage-a output against its pinned value; raises on a
+    mismatch."""
+    out = {}
+    for name in S6_FILES:
+        pinned = lock["artefacts"][f"reports/m5_baselines/{name}"]["sha256"]
+        out[name] = {"pinned": pinned, "recomputed": m6_locks.sha256_bytes(files[name])}
+    bad = {n: v for n, v in out.items() if v["pinned"] != v["recomputed"]}
+    if bad:
+        raise StageError(f"S7 outputs not byte-identical to the pinned M5 artefacts: {bad}")
+    return out
+
+
+def stage_s6(ctx: dict) -> None:
+    """M6-S6: recompute the S7 forecasts and B2 fits with the current ``forecast/b2.py`` and
+    require them byte-identical to the pinned M5 outputs. On a match the record carries the
+    old and new ``b2.py`` hashes (the s6 mechanism of ``m6_locks``); otherwise nothing is
+    written."""
+    from f1_strategy import baseline_run
+
+    lock = m6_locks.load_lock(REPO)
+    files = baseline_run.stage_a_files(baseline_run.compute_stage_a())
+    hashes = s6_compare(files, lock)
+    b2 = {"old": lock["code"][m6_locks.B2_PATH].get("replaces",
+                                                    lock["code"][m6_locks.B2_PATH]["sha256"]),
+          "new": m6_locks.file_sha256(REPO / m6_locks.B2_PATH)}  # fmt: skip
+    paths = []
+    for name, copy in S6_FILES.items():
+        path = OUT / copy
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(files[name])
+        paths.append(path)
+    m6_provenance.write_record(
+        REPO, "s6", ctx["state"], paths, ctx["upstream"], extra={"b2": b2, "byte_check": hashes}
+    )
+    print(f"stage s6: byte-identical {sorted(hashes)}; b2.py {b2['old'][:12]} -> {b2['new'][:12]}")
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
-STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5}
+STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5, "s6": stage_s6}
 
 
 def main(argv: list[str] | None = None) -> None:

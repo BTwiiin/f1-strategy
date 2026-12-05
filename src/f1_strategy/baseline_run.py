@@ -23,6 +23,7 @@ Run: ``uv run python -m f1_strategy.baseline_run {a,b,c,d,g,r,s,p}``.
 
 import argparse
 import csv
+import io
 import json
 import subprocess
 import sys
@@ -167,9 +168,9 @@ def _check_head(stage: str) -> dict:
 # --- a. forecasts ---------------------------------------------------------------------------
 
 
-def stage_a() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    prov = _check_head("a")
+def compute_stage_a() -> dict:
+    """The S7 forecasts, B2 fits and B1 used ages (no guard, no output); shared by stage a and
+    M6 stage s6."""
     cfg = origins.OriginConfig.from_config()
     acc_s = _access()
     try:
@@ -211,19 +212,44 @@ def stage_a() -> None:
         used = used_b1[int(grid["session_key"][k])] or {}
         ages = used.get(str(grid["compound_code"][k]))
         capped[k] = bool(ages) and int(grid["tyre_age"][k]) > max(ages)
+    return {"grid": grid, "out": out, "sel": sel, "unsup_row": unsup_row, "capped": capped,
+            "races": races, "fits_b2": fits_b2, "used_b1": used_b1}  # fmt: skip
+
+
+def _json_bytes(obj) -> bytes:
+    return (json.dumps(obj, indent=2, sort_keys=False, default=_json) + "\n").encode()
+
+
+def stage_a_files(res: dict) -> dict[str, bytes]:
+    """The bytes of stage a's pinned outputs, by file name."""
+    grid, out, sel = res["grid"], res["out"], res["sel"]
     cols = [*KEY, "stint_lap", "lap_number", "tyre_age", "compound_code", "lap_start",
             "tyre_age_at_start", "late_origin", "mu_fallback"]  # fmt: skip
-    with FORECASTS.open("w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow([*cols, "unsupported", "b1_capped", *MODELS])
-        for k in np.flatnonzero(sel):
-            w.writerow(
-                [grid[c][k] for c in cols]
-                + [bool(unsup_row[k]), bool(capped[k])]
-                + [repr(float(out[m][k])) for m in MODELS]
-            )
-    _dump("b2_fits_2024.json", fits_b2)  # g is reported only in the g-vs-fuel step (S9)
-    _dump("b1_used_ages_2024.json", used_b1)
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf)
+    w.writerow([*cols, "unsupported", "b1_capped", *MODELS])
+    for k in np.flatnonzero(sel):
+        w.writerow(
+            [grid[c][k] for c in cols]
+            + [bool(res["unsup_row"][k]), bool(res["capped"][k])]
+            + [repr(float(out[m][k])) for m in MODELS]
+        )
+    return {
+        FORECASTS.name: buf.getvalue().encode(),
+        "b2_fits_2024.json": _json_bytes(res["fits_b2"]),  # g is reported only in S9
+        "b1_used_ages_2024.json": _json_bytes(res["used_b1"]),
+    }
+
+
+def stage_a() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    prov = _check_head("a")
+    res = compute_stage_a()
+    for name, data in stage_a_files(res).items():
+        (OUT / name).write_bytes(data)
+    grid, out, sel = res["grid"], res["out"], res["sel"]
+    races, fits_b2 = res["races"], res["fits_b2"]
+    unsup_row, capped = res["unsup_row"], res["capped"]
     _dump(
         "stage_a.json",
         {
