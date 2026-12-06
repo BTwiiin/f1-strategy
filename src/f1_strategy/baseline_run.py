@@ -168,9 +168,23 @@ def _check_head(stage: str) -> dict:
 # --- a. forecasts ---------------------------------------------------------------------------
 
 
+def b2_history(history_at, b2: B2, races) -> dict[int, dict]:
+    """Per race: the number of earlier dry races in its training history (the races of its B2
+    fit) and whether the B2 fit exists."""
+    out = {}
+    for sk in races:
+        hist = history_at(sk)
+        out[int(sk)] = {
+            "history_races": len(set(hist.laps["session_key"].tolist())),
+            "b2_fit": b2.fit(hist) is not None,
+        }
+    return out
+
+
 def compute_stage_a() -> dict:
     """The S7 forecasts, B2 fits and B1 used ages (no guard, no output); shared by stage a and
-    M6 stage s6."""
+    M6 stages s6 and s7. The grid holds every development season; stage a keeps 2024, s7 the
+    2023 rows, with ``b2_burn_in`` (``b2_history`` of each earlier-season race)."""
     cfg = origins.OriginConfig.from_config()
     acc_s = _access()
     try:
@@ -202,6 +216,10 @@ def compute_stage_a() -> dict:
                 "supported": sorted(f2.supported), "n_training_races": len(f2.races),
             }  # fmt: skip
             used_b1[sk] = None if f1 is None else {c: list(a) for c, a in f1.used.items()}
+        burn_in = b2_history(history_at, b2, dict.fromkeys(
+            int(sk) for sk, y in zip(table["session_key"], table["season"], strict=True)
+            if int(y) != SEASON
+        ))  # fmt: skip
     finally:
         acc.close()
 
@@ -213,7 +231,8 @@ def compute_stage_a() -> dict:
         ages = used.get(str(grid["compound_code"][k]))
         capped[k] = bool(ages) and int(grid["tyre_age"][k]) > max(ages)
     return {"grid": grid, "out": out, "sel": sel, "unsup_row": unsup_row, "capped": capped,
-            "races": races, "fits_b2": fits_b2, "used_b1": used_b1}  # fmt: skip
+            "races": races, "fits_b2": fits_b2, "used_b1": used_b1,
+            "b2_burn_in": burn_in}  # fmt: skip
 
 
 def _json_bytes(obj) -> bytes:

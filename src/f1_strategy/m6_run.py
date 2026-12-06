@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from f1_strategy import config, m6_diagnostics, m6_locks, m6_provenance
-from f1_strategy.forecast import metrics
+from f1_strategy.forecast import metrics, scoring
 from f1_strategy.m6_locks import OUT_DIR, REPO, GuardError
 
 M5 = REPO / "reports" / "m5_baselines"
@@ -384,10 +384,129 @@ def stage_s6(ctx: dict) -> None:
     print(f"stage s6: byte-identical {sorted(hashes)}; b2.py {b2['old'][:12]} -> {b2['new'][:12]}")
 
 
+# --- M6-S7: 2023 B2 forecasts as conformal sources (D37, D38) --------------------------------
+
+S7_SEASON = 2023
+S7_ERRORS = "s7_source_errors_2023.csv"
+S7_SUMMARY = "s7_sources_2023.json"
+
+
+def s7_sources(burn_in: dict[int, dict], dry: dict[int, bool], min_history: int) -> dict:
+    """Per 2023 race (D38): earlier dry races in its B2 fit, whether the fit exists, whether
+    the race is dry, and source = dry, fitted and at least ``min_history`` earlier races."""
+    return {
+        sk: {**b, "dry": bool(dry[sk]),
+             "source": bool(dry[sk]) and b["b2_fit"] and b["history_races"] >= min_history}
+        for sk, b in burn_in.items()
+    }  # fmt: skip
+
+
+def s7_errors(
+    grid: dict[str, np.ndarray],
+    b2: np.ndarray,
+    target: dict[str, np.ndarray],
+    sources: dict[int, dict],
+) -> tuple[list[tuple], dict]:
+    """Signed errors (actual - forecast) per origin and stint lap of the eligible origins in
+    source races, and counts of the 2023 origins. ``target`` is the scoring side (2023 clean
+    target laps); no accuracy summary is formed (D38)."""
+    sel = (grid["season"].astype(int) == S7_SEASON) & grid["eligible"].astype(bool)
+    rows: dict[tuple, list[int]] = {}
+    for k in np.flatnonzero(sel):
+        rows.setdefault(tuple(int(grid[c][k]) for c in KEY), []).append(int(k))
+    finite = {o: np.isfinite(b2[ks]) for o, ks in rows.items()}
+    dry = {o for o in rows if sources[o[0]]["dry"]}
+    full = {o for o in dry if finite[o].all()}
+    partial = {o for o in dry if finite[o].any() and not finite[o].all()}
+    none = dry - full - partial
+    src = {o for o in full | partial if sources[o[0]]["source"]}
+
+    gi, ti = scoring.align(grid, target)
+    errors, unaligned = [], 0
+    with_target = set()
+    pos = dict(zip(ti.tolist(), gi.tolist(), strict=True))
+    for t in range(len(target["stint_lap"])):
+        o = tuple(int(target[c][t]) for c in KEY)
+        if o not in src:
+            continue
+        g = pos.get(t)
+        if g is None:
+            unaligned += 1
+            continue
+        if not np.isfinite(b2[g]):
+            continue
+        with_target.add(o)
+        errors.append((*o, int(target["stint_lap"][t]),
+                       float(target["lap_duration"][t]) - float(b2[g])))  # fmt: skip
+    counts = {
+        "eligible_origins": len(rows),
+        "eligible_origins_in_non_dry_races": len(rows) - len(dry),
+        "eligible_dry_origins": len(dry),
+        "with_b2_forecast": len(full),
+        "with_partial_b2_forecast": len(partial),
+        "without_b2_forecast": {
+            "no_b2_fit": sum(not sources[o[0]]["b2_fit"] for o in none),
+            "nan_with_b2_fit": sum(sources[o[0]]["b2_fit"] for o in none),
+        },
+        "with_forecast_in_non_source_races": len((full | partial) - src),
+        "source_races": sum(r["source"] for r in sources.values()),
+        "source_origins": len(src),
+        "source_origins_without_clean_target": len(src - with_target),
+        "target_laps_written": len(errors),
+        "source_target_laps_without_grid_row": unaligned,
+    }
+    return errors, counts
+
+
+def stage_s7(ctx: dict) -> None:
+    """M6-S7: B2 walk-forward forecasts of the 2023 eligible dry origins from the M5 S7 compute
+    path (whose 2024 outputs must still match the pinned bytes), the D38 source races and the
+    signed errors of their origins for S14b. Counts only; no accuracy summary (D38)."""
+    from f1_strategy import baseline_run
+
+    lock = m6_locks.load_lock(REPO)
+    res = baseline_run.compute_stage_a()
+    hashes = s6_compare(baseline_run.stage_a_files(res), lock)
+    max_lap = config.load("evaluation")["forecast"]["max_stint_lap"]
+    min_history = config.load("evaluation")["conformal"]["min_source_history_races"]
+    acc = _access()
+    try:
+        outcome = scoring.outcomes(acc)
+        target = scoring.targets(acc, max_lap)
+    finally:
+        acc.close()
+    dry = {int(sk): bool(d) for sk, d in zip(outcome["session_key"], outcome["dry"], strict=True)}
+    sources = s7_sources(res["b2_burn_in"], dry, min_history)
+    in_season = target["season"].astype(int) == S7_SEASON
+    errors, counts = s7_errors(
+        res["grid"], res["out"]["B2"], {c: v[in_season] for c, v in target.items()}, sources
+    )
+    sizes = [r["history_races"] for r in sources.values() if r["dry"]]
+    summary = {
+        "season": S7_SEASON,
+        "min_source_history_races": min_history,
+        "races": {str(sk): r for sk, r in sources.items()},
+        "history_size_distribution_dry_races": {str(n): sizes.count(n) for n in sorted(set(sizes))},
+        "counts": counts,
+    }
+    OUT.mkdir(parents=True, exist_ok=True)
+    err_path, sum_path = OUT / S7_ERRORS, OUT / S7_SUMMARY
+    with err_path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([*KEY, "stint_lap", "signed_error"])
+        w.writerows([*e[:4], repr(e[4])] for e in errors)
+    sum_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    m6_provenance.write_record(
+        REPO, "s7", ctx["state"], [err_path, sum_path], ctx["upstream"],
+        extra={"stage_a_byte_check": hashes},
+    )  # fmt: skip
+    print(f"stage s7: {json.dumps(counts, sort_keys=True)}")
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
-STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5, "s6": stage_s6}
+STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5, "s6": stage_s6, "s7": stage_s7}
 
 
 def main(argv: list[str] | None = None) -> None:
