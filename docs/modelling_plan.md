@@ -430,6 +430,7 @@ B2 + race is not combined with the GAM or the GBM in M6.
 
 ### D38 Source races (structural)
 A 2023 race is a calibration source iff its B2 fit had at least 10 earlier dry races (chosen over 5). Source forecasts of the GAM and GBM follow their own rules, the GBM's D31 minimum included. The distribution of source-history sizes is reported. 2023 errors are never reported as metrics.
+- **Implementation note (before any interval result):** a source race must itself be dry (`race_eligibility.dry`), because the intervals are for dry-race targets (D11). This keeps the non-dry 2023 races 9094 and 9149 out; 9149 had 11 earlier dry races.
 
 ### D39 Joint parameter bootstrap (structural; specification for M7)
 Race-cluster resampling of the training races, B = 200 (D5), fixed seed; one index matrix per window shared by the pace parameters and the D14 pit loss; sample ID = b; a draw that fails in any component is dropped in every component and counted. Implemented in M7, where the strategy layer consumes it.
