@@ -1,0 +1,11 @@
+{
+  "decision": "GAM not admitted (D47)",
+  "gam_fitted": false,
+  "s8_check": {
+    "reports/m6_models/s8_gam_check.json": "9313af73d95dde3cac7a5c2a0fc4a426975ea7a4a928ec02de13f73c232a5e0c"
+  },
+  "s8_passed": false,
+  "s8_record": {
+    "reports/m6_models/s8.json": "4a952c7e25f59b5bfc49117c5070da494b2c8c625de610eaf6eb1975a1059b94"
+  }
+}
