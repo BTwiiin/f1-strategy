@@ -543,6 +543,76 @@ def stage_s9(ctx: dict) -> None:
     print(f"stage s9: {S9_DECISION}")
 
 
+# --- M6-S10: the D35 F3 gate on 2023 --------------------------------------------------------
+
+S10_SUMMARY = "s10_f3_gate.json"
+
+
+def s10_laps(info, cfg) -> tuple[dict[str, np.ndarray], list[int]]:
+    """The gate season's D16 training laps (dry races, clean, race lap >= 6), each with its
+    team lineage, and the dry races in event order. The cutoff is the first race start of the
+    next season, so the history holds every dry race of the gate season."""
+    from f1_strategy.forecast import harness, team
+
+    races = info.reference("sessions").filter("session_name = 'Race'")
+    rows = sorted(races.project("year, session_key, date_start").fetchall(), key=lambda r: r[2])
+    cutoff = min(r[2] for r in rows if r[0] == cfg.season + 1)
+    season = [int(r[1]) for r in rows if r[0] == cfg.season]
+    first_lap = config.load("model")["b2"]["first_training_race_lap"]
+    h = harness.history(info, cutoff, first_lap).laps
+    teams = team.race_teams(info, cutoff, team.load_lineage())
+    sk, dn = h["session_key"].astype(int), h["driver_number"].astype(int)
+    keep = np.isin(sk, season)
+    lineage = []
+    for s, d in zip(sk[keep], dn[keep], strict=True):
+        if (s, d) not in teams:
+            raise team.LineageError(f"no race drivers row for session {s}, driver {d}")
+        lineage.append(teams[(s, d)])
+    laps = {
+        "race": sk[keep],
+        "driver": dn[keep],
+        "stint": h["stint_number"][keep].astype(int),
+        "team": np.array(lineage),
+        "compound": h["compound_code"][keep].astype(str),
+        "age": h["tyre_age"][keep].astype(int),
+        "lap": h["lap_number"][keep].astype(int),
+        "y": h["lap_duration"][keep].astype(float),
+    }
+    present = set(laps["race"].tolist())
+    return laps, [s for s in season if s in present]
+
+
+def stage_s10(ctx: dict) -> None:
+    """M6-S10: the D35 gate on 2023 (implementation notes under D35). Diagnostic: it decides
+    only whether F3 is tested in S13."""
+    import time
+
+    from f1_strategy.forecast import team
+    from f1_strategy.forecast.information import AsOf
+
+    started = time.perf_counter()
+    cfg = team.GateConfig.from_config()
+    acc = _access()
+    try:
+        laps, order = s10_laps(AsOf(acc), cfg)
+    finally:
+        acc.close()
+    res = team.run(laps, order, cfg)
+    res |= {
+        "season": cfg.season,
+        "dry_races": len(order),
+        "training_laps": int(laps["y"].size),
+        "seconds": time.perf_counter() - started,
+    }
+    _finish("s10", ctx, {S10_SUMMARY: res})
+    print(
+        f"stage s10: {res['verdict']}; tau2_team={res['tau2_team']:.3g} "
+        f"(unclipped {res['tau2_team_unclipped']:.3g}); q05={res['q']:.3g}; "
+        f"zero draws {res['zero_draws']}/{res['samples']}; failed {res['failed_draws']}; "
+        f"cells {len(res['cells'])}, dropped {len(res['dropped'])}"
+    )
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
@@ -554,6 +624,7 @@ STAGE_RUNNERS |= {
     "s7": stage_s7,
     "s8": stage_s8,
     "s9": stage_s9,
+    "s10": stage_s10,
 }
 
 
