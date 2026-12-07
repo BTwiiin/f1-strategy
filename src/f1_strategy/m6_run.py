@@ -521,6 +521,28 @@ def stage_s8(ctx: dict) -> None:
     )
 
 
+# --- M6-S9: record-only, the GAM is not admitted (D47) ---------------------------------------
+
+S9_DECISION = "GAM not admitted (D47)"
+
+
+def stage_s9(ctx: dict) -> None:
+    """M6-S9 under D47: records that the GAM is not admitted, pinned to the failed s8 record.
+    No GAM is fitted on any data; refuses if the s8 check passed (D47 would not apply)."""
+    record, check = OUT / "s8.json", OUT / "s8_gam_check.json"
+    if json.loads(check.read_text())["passed"]:
+        raise GuardError("s8 check passed: D47 (GAM not admitted) does not apply")
+    res = {
+        "decision": S9_DECISION,
+        "gam_fitted": False,
+        "s8_passed": False,
+        "s8_record": {f"{OUT_DIR}/s8.json": m6_locks.file_sha256(record)},
+        "s8_check": {f"{OUT_DIR}/s8_gam_check.json": m6_locks.file_sha256(check)},
+    }
+    _finish("s9", ctx, {"s9_gam_not_admitted.json": res})
+    print(f"stage s9: {S9_DECISION}")
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
@@ -531,6 +553,7 @@ STAGE_RUNNERS |= {
     "s6": stage_s6,
     "s7": stage_s7,
     "s8": stage_s8,
+    "s9": stage_s9,
 }
 
 
