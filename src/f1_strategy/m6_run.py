@@ -503,10 +503,35 @@ def stage_s7(ctx: dict) -> None:
     print(f"stage s7: {json.dumps(counts, sort_keys=True)}")
 
 
+# --- M6-S8: synthetic check of the GAM (D30) ------------------------------------------------
+
+
+def stage_s8(ctx: dict) -> None:
+    """M6-S8: the GAM's synthetic check on seeds 0..seeds-1, run once and recorded whatever
+    its outcome (D30: a failure is reported and M6 stops)."""
+    from f1_strategy.synthetic import gam_check
+
+    res = gam_check.run()
+    _finish("s8", ctx, {"s8_gam_check.json": res})
+    a, b = res["correct"], res["cliff"]
+    print(
+        f"stage s8: passed={res['passed']}; (a) ratio_ok={a['ratio_ok']}, "
+        f"failed_params={len(a['failed_params'])}/{a['comparisons']}; (b) mae_ok={b['mae_ok']}, "
+        f"age_error_ok={b['age_error_ok']}"
+    )
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
-STAGE_RUNNERS |= {"s2": stage_s2, "s3": stage_s3, "s5": stage_s5, "s6": stage_s6, "s7": stage_s7}
+STAGE_RUNNERS |= {
+    "s2": stage_s2,
+    "s3": stage_s3,
+    "s5": stage_s5,
+    "s6": stage_s6,
+    "s7": stage_s7,
+    "s8": stage_s8,
+}
 
 
 def main(argv: list[str] | None = None) -> None:
