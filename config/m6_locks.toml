@@ -2,7 +2,7 @@
 # `python -m f1_strategy.m6_run lock --write` on a clean tree; never edited by hand.
 
 [meta]
-"head" = "25d3c3e8673b33d50fd3ea771befad5778070b6e"
+"head" = "3005b54f8074471366b7d2d42f543380fe448036"
 
 [config_sections]
 "evaluation.d9" = { sha256 = "e5015489b578bcc3a6b3d105f75b184100dad9014d02ceaadeaf255a67cb0e2d", lock_commit = "3619314" }
@@ -121,6 +121,7 @@
 "src/f1_strategy/simulation/support.py" = { sha256 = "2cd6c19d601fe8a0ecb351d27d1c3dc27b7fcb5b0e9d5df27db5691f1bba807e", lock_commit = "94f896a" }
 "src/f1_strategy/synthetic/generator.py" = { sha256 = "b2bb6e40755abe4c55af7a134fc46911e6d20750a53aa4448c0ee4f8bb60f95b", lock_commit = "94f896a" }
 "src/f1_strategy/forecast/gam.py" = { sha256 = "232b6ecab7ff9a65439e7443b3803f09b0e8c38ddbe3afc7fc3f16bbd732776d", locked_by_stage = "s8" }
+"src/f1_strategy/forecast/team.py" = { sha256 = "f707c88d1b1310d73c389c8ee112ec511c95480fae4c467f73a11def4e0eadba", locked_by_stage = "s10" }
 "src/f1_strategy/m6_diagnostics.py" = { sha256 = "0706b06ec12c2dcb33138e9f0f31e41a1eb3f0751895136e9275f0fbc18c228f", locked_by_stage = "s3" }
 "src/f1_strategy/m6_locks.py" = { sha256 = "5491d764170047794c90ac2dab4a2d9c54d49bf381cd0a629929e7327c6b2cdf", locked_by_stage = "s5" }
 "src/f1_strategy/m6_provenance.py" = { sha256 = "1d9c0bd4522b3b1cd142ea73b142a169ecece1d731bbe4fe9c2ffa5ca6a7db1f", locked_by_stage = "s5" }
