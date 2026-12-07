@@ -58,11 +58,11 @@ Field-level availability, implemented and tested in the access layer (M2):
 | B0 | Persistence: mean of the driver's last 3 clean laps |
 | B1 | B0 plus the historical compound offset and tyre-age reset (circuit or global means) |
 | B2 | Structural model ([`scope.md`](scope.md#pace-model)), walk-forward with shrinkage |
-| GAM | B2 with smooth tyre-age effects by compound, a smooth race-lap trend and candidate interactions |
+| GAM | B2 with smooth tyre-age effects by compound, a smooth race-lap trend and candidate interactions (GAM not admitted: D47) |
 | GBM | LightGBM fitted to B2 residuals; outside the supported region it falls back to B2 |
 
 - Each model must beat the models below it out of sample to be retained.
-- Specifications for the GAM and GBM are fixed in `modelling_plan.md`.
+- Specifications for the GAM and GBM are fixed in `modelling_plan.md`. (GAM not admitted: D47)
 - Not used: CatBoost and deep learning.
 
 ## Feature groups

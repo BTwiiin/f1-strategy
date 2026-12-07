@@ -358,8 +358,8 @@ Every D22–D46 setting is frozen at its pre-registration commit, before any M6 
 `max(0.01 s, 0.10 × (B2_MAE − 0.43 s))`, one constant for all M6 verdicts. `B2_MAE` = 0.6597 s, the M5 S7 B2 pooled MAE at h = 10 on the D17 common set (after the restart-lap erratum). Floor = max(0.01, 0.10 × 0.2297) = **0.0230 s**. After the tyre-passage erratum the S7 B2 MAE is 0.6603 s; D23 stays 0.0230 s (frozen by D21); recomputing gives the same value, recorded only.
 
 ### D24 Ladder chain (post-M5)
-- Ladder: B0 < B1 < B2 < GAM < GBM. A rung is retained iff it passes D9 against every model below it, whatever those models' own verdicts ([`forecasting.md`](forecasting.md#model-ladder)). D20 keeps B2 as the structural base.
-- The D12 increment (B2 + race) is judged only against B2 and is not a ladder model. The GAM and GBM against B2 + race are descriptive.
+- Ladder: B0 < B1 < B2 < GAM < GBM. A rung is retained iff it passes D9 against every model below it, whatever those models' own verdicts ([`forecasting.md`](forecasting.md#model-ladder)). D20 keeps B2 as the structural base. (GAM not admitted: D47)
+- The D12 increment (B2 + race) is judged only against B2 and is not a ladder model. The GAM and GBM against B2 + race are descriptive. (GAM not admitted: D47)
 - The final T1 model is the highest retained rung; if none is retained above B2, it is B2, or B2 + race if the increment passed. If both B2 + race and a higher rung pass, the higher rung is final and B2 + race is reported beside it.
 
 ### D25 Non-inferiority labelling (structural, D19)
@@ -386,7 +386,7 @@ B2 + race update rates are reported with dry-only denominators; the all-eligible
 - **Smoothing:** per-penalty coordinate GCV over the D7 grid, in a fixed order (age splines in C-code order, then s(l)), 2 sweeps.
 - **Beyond A_max(c):** linear continuation with the boundary slope of the age spline (chosen over falling back to B2's `d_c`). The share of target laps beyond A_max(c) is reported for every model.
 - Unsupported C-codes take the prior for unsupported compounds; μ̂ and its fallback as D16.
-- **Synthetic check** (`[gam_check]`, run once and recorded before any real GAM fit; E1 design): (a) on the linear generator, GAM MAE ≤ 1.01 × B2 MAE, and `g_GAM` and the age effect at every supported age within 3 seed-replication SDs of the truth, with seed-mean bias ≤ 3 SD/√seeds; (b) with a cliff at age 10 (inside the ages scored at stint laps ≤ 15, below every censoring age) and an extra slope of 0.5 s/lap per lap (the generator default; an implementation check, so the signal is clearly detectable), GAM MAE < B2 MAE and a smaller mean age-effect error than B2's at ages ≥ 10; (c) the tyre-management bias and the λ chosen per window are recorded, not asserted. The 1.01 ratio is a declared value. If the check fails, it is reported and M6 stops; tolerances and signal sizes never change after the run. A code change is allowed only for a demonstrated implementation bug, and the rerun is recorded beside the failed run, as for the B2 + race recovery check in M5.
+- **Synthetic check** (`[gam_check]`, run once and recorded before any real GAM fit; E1 design): (a) on the linear generator, GAM MAE ≤ 1.01 × B2 MAE, and `g_GAM` and the age effect at every supported age within 3 seed-replication SDs of the truth, with seed-mean bias ≤ 3 SD/√seeds; (b) with a cliff at age 10 (inside the ages scored at stint laps ≤ 15, below every censoring age) and an extra slope of 0.5 s/lap per lap (the generator default; an implementation check, so the signal is clearly detectable), GAM MAE < B2 MAE and a smaller mean age-effect error than B2's at ages ≥ 10; (c) the tyre-management bias and the λ chosen per window are recorded, not asserted. The 1.01 ratio is a declared value. If the check fails, it is reported and M6 stops; tolerances and signal sizes never change after the run. A code change is allowed only for a demonstrated implementation bug, and the rerun is recorded beside the failed run, as for the B2 + race recovery check in M5. (GAM not admitted: D47)
 - **Implementation notes (before any GAM code or result):**
   - **Basis:** 10 equally spaced interior knots per term (`age_knots`, `lap_knots`), so 14 cubic B-spline columns, on ages [1, A_max(c)] of the window and on race laps [6, L_max], L_max being the largest race lap in the training sample; rebuilt in every window.
   - **Outside the ranges** (ages above A_max(c); race laps below 6 or above L_max) each term continues linearly with its analytic derivative at the nearer boundary. Training uses the same rows, so laps at ages above A_max(c) stay in the D16 sample. Forecast laps outside the race-lap range are counted.
@@ -434,7 +434,7 @@ Exactly B2's inputs: C-code index, target tyre age and target race lap (D16 fore
 Between-team variance τ²_team of team × C-code degradation deviations from the pooled `d_c`, by method of moments on 2023 only, as the D3 estimator. F3 is tested iff the 5 % race-bootstrap quantile of τ²_team is above zero; otherwise F3 is recorded "not admitted (gate)" and skipped. Team lineage across seasons comes from a reference table with a source.
 
 ### D36 No combination (structural)
-B2 + race is not combined with the GAM or the GBM in M6.
+B2 + race is not combined with the GAM or the GBM in M6. (GAM not admitted: D47)
 
 ### D37 Conformal intervals (structural; D5)
 - One signed error per origin per stint lap j; calibration on the origins of the 10 most recent source races before the target race, with at least 5 (D5, `[intervals]`).
@@ -443,23 +443,23 @@ B2 + race is not combined with the GAM or the GBM in M6.
 - Models: B2, the final T1 model, and B2 + race if its increment passed.
 
 ### D38 Source races (structural)
-A 2023 race is a calibration source iff its B2 fit had at least 10 earlier dry races (chosen over 5). Source forecasts of the GAM and GBM follow their own rules, the GBM's D31 minimum included. The distribution of source-history sizes is reported. 2023 errors are never reported as metrics.
+A 2023 race is a calibration source iff its B2 fit had at least 10 earlier dry races (chosen over 5). Source forecasts of the GAM and GBM follow their own rules, the GBM's D31 minimum included. (GAM not admitted: D47) The distribution of source-history sizes is reported. 2023 errors are never reported as metrics.
 - **Implementation note (before any interval result):** a source race must itself be dry (`race_eligibility.dry`), because the intervals are for dry-race targets (D11). This keeps the non-dry 2023 races 9094 and 9149 out; 9149 had 11 earlier dry races.
 
 ### D39 Joint parameter bootstrap (structural; specification for M7)
 Race-cluster resampling of the training races, B = 200 (D5), fixed seed; one index matrix per window shared by the pace parameters and the D14 pit loss; sample ID = b; a draw that fails in any component is dropped in every component and counted. Implemented in M7, where the strategy layer consumes it.
 
 ### D40 T2 (structural; D6)
-Models B0 (flat), B1, B2 and the GAM; targets after the D6 anchor through the end of the stint; stint 1 reported separately with the anchor noise floor. **Descriptive only**, no D9 verdict. Leakage test L13 applies to the un-normalised profile; the anchor normalisation is a declared retrospective step that uses only the anchor laps.
+Models B0 (flat), B1, B2 and the GAM (GAM not admitted: D47); targets after the D6 anchor through the end of the stint; stint 1 reported separately with the anchor noise floor. **Descriptive only**, no D9 verdict. Leakage test L13 applies to the un-normalised profile; the anchor normalisation is a declared retrospective step that uses only the anchor laps.
 
 ### D41 Leave-one-circuit-out (structural; development only)
-Strict for B2, the GAM and the final GBM: the history, the GBM cross-fits, its training rows and every history-derived feature exclude all races at the target circuit; pit loss takes the global path. Descriptive, no verdict.
+Strict for B2, the GAM and the final GBM (GAM not admitted: D47): the history, the GBM cross-fits, its training rows and every history-derived feature exclude all races at the target circuit; pit loss takes the global path. Descriptive, no verdict.
 
 ### D42 Early origins (post-M5)
 Every M6 comparison is also reported by origin start-lap band (1–15, 16–30, 31–45, 46+). Pre-race information enters only through F6 and T2; no practice-based parameter update is a variant in M6.
 
 ### D43 Multiplicity (structural)
-No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM against B0, B1 and B2, at most 6 feature groups, and the final GBM against B0, B1, B2 and the GAM. The count is reported with every verdict table; the final GBM verdict is labelled post-selection.
+No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM against B0, B1 and B2, at most 6 feature groups, and the final GBM against B0, B1, B2 and the GAM. (GAM not admitted: D47) The count is reported with every verdict table; the final GBM verdict is labelled post-selection.
 
 ### D45 Power reporting (post-M5)
 - Per comparison: the paired SDs at h = 5, 10 and 15; MDE = max(floor, 1.645 × SD₁₀) + 0.842 × SD₁₀; and the non-inferiority pass probability at zero true change, Φ(Δ_NI / SD − 1.645). Nothing acts on these figures; the margin never changes (D19).
@@ -468,6 +468,13 @@ No correction. At most 17 decisive D9 tests: 4 baseline verdicts, the GAM agains
 ### D46 Artefact pins and the M6 guard (structural)
 The sha256 of every M5 artefact that M6 reads is recorded. The M6 runner uses the development role only, refuses on a hash mismatch, and refuses if a locked file changed since its lock commit, with per-stage allow-lists for code written after the pre-registration commits.
 - **Implementation note (before any M6 result):** the hashes live in `config/m6_locks.toml`, written only by the runner's lock helper on a clean tree; the runner never parses this document. Added to D46 before any M6 result: the digests of the development database tables are pinned too, and each M6 stage records its provenance (inputs, consumed stages, outputs), with reruns after a recorded check or verdict kept beside the earlier result in an append-only change log.
+
+### D47 GAM not admitted (post-result: decided after the S8 synthetic check)
+Decided after the recorded S8 result (`reports/m6_models/s8_gam_check.json`), not pre-registered.
+- **What was seen.** (a) correct variant: the GAM / B2 MAE ratios were 1.0008, 1.0006 and 1.0004 at h = 5, 10 and 15 (limit 1.01). g_GAM passed both rules. Of the 94 per-seed 3-SD comparisons (g_GAM and the age effect at every supported age except 6), 4 failed at 3.01 to 3.21 seed SDs: C1 ages 4 and 13, C2 ages 7 and 17. Every seed-mean bias criterion passed. (b) cliff variant: both criteria passed (MAE at stint laps ≤ 15: 0.326 against B2's 0.896; age-effect error at supported ages ≥ 10: 0.032 against 0.540). The check therefore failed under D30.
+- **Stated before the run (D30).** The per-seed rule is applied to many more comparisons than E1's six parameters, so a correct implementation can fail by chance. A failure is reported under D30, with M6 stopping, and is never handled by changing tolerances.
+- **Decision.** The GAM is not admitted. It is never fitted on real data, and M6 continues without it. The rule is the same as Q8a: a component whose gate fails is skipped. This replaces the earlier "M6 stops" under D30. There is no rerun, no new seed set and no change of tolerance. `forecast/gam.py` stays locked as it was when it failed (stage s8).
+- **Consequences.** The ladder is B0 < B1 < B2 < GBM (D24). The GAM verdicts leave D43, which now allows at most 13 decisive tests. The GAM is dropped from D38 sources, D40 (T2) and D41 (leave-one-circuit-out).
 
 ## M3 limitations
 
@@ -582,7 +589,7 @@ Sources: [`reports/m5_baselines.md`](../reports/m5_baselines.md) and the notes a
 - **Extreme per-origin errors.** Add a diagnostic that lists origins with extreme per-origin error. It is a data-quality detector only: no exclusion and no metric change. Specify it before any M6 comparison.
 - **B2 + race is borderline.** The paired B2 + race − B2 MAE difference has a 90 % interval that touches 0 at every horizon (−0.035 to −0.038 s; upper bounds +0.001 to +0.006 s; before the tyre-passage erratum −0.031 to −0.037 s and +0.002 to +0.010 s). Its verdict is taken under D9 with that interval.
 - **Non-inferiority is underpowered** (D19): the paired B2 − B1 SD is 0.039 s, against 0.004 s needed for the 0.01 s margin. Every non-inferiority result carries the label and reports its comparison's own SD.
-- **Post-stop level error is still positive:** +0.17 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term.
+- **Post-stop level error is still positive:** +0.17 s for B2 + race (+0.29 s for B2). This is the target of F1 and the GAM age term. (GAM not admitted: D47)
 - **Early origins almost never update:** 2 of the 160 dry eligible origins starting at laps 1–15 get any update (M6-S2, after the tyre-passage erratum; 2 of 162 before it, and the 163 recorded in M5 included 1 non-dry origin, which gets none). There, pre-race information is the only route to race-specific parameters.
 - **Team degradation:** check team-level degradation before fixing F3.
 

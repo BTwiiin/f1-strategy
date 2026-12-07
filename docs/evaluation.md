@@ -278,7 +278,7 @@ Forecasts use only records with `available_at < t0` ([`forecasting.md`](forecast
 | Label | What it checks | Tests |
 |---|---|---|
 | L1 | Origin table unchanged when built from data truncated at t0; in M6 also the feature-group columns and 2023 cuts | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py` |
-| L2 | Forecasts unchanged when records known from t0 on are rewritten (laps, stints, deletions, race flags, pit stops); in M6 also the GAM and GBM | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (B0), `tests/test_forecast_b1.py`, `tests/test_forecast_b2.py` |
+| L2 | Forecasts unchanged when records known from t0 on are rewritten (laps, stints, deletions, race flags, pit stops); in M6 also the GAM and GBM (GAM not admitted: D47) | `tests/test_forecast_harness.py`, `tests/test_forecast_harness_dev.py` (B0), `tests/test_forecast_b1.py`, `tests/test_forecast_b2.py` |
 | L3 | Only the fitted set (compound, C-code, initial age) is read from the stint being forecast | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py` |
 | L4 | Eligibility, B0 laps and pace laps respect lap availability and deletion timing | `tests/test_forecast_origins.py` |
 | L5 | Target lap and tyre age depend only on the stint start | `tests/test_forecast_origins.py`, `tests/test_forecast_dev.py`, `tests/test_forecast_harness.py` |
