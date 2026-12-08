@@ -411,6 +411,45 @@ B2 + race update rates are reported with dry-only denominators; the all-eligible
 - **Minimum training data:** at least 2,000 rows and 2 early-stopping races; otherwise the GBM equals B2 for that window, and the window is counted.
 - **Synthetic check** (`[gbm_check]`, run once and recorded before any real GBM fit; E1 design): (a) on a generator without residual structure, GBM MAE ≤ 1.01 × B2 MAE; (b) with a per-team degradation shift (10 teams, SD 0.02 s/lap per lap of tyre age) and F3a as the only group, the GBM recovers at least half of the oracle gain (oracle = B2 plus the true team shift). The team shifts are one fixed pattern, drawn once and shared by all seeds, so the seed replication measures detectability rather than the draw of the signal; the size is the one at which the oracle gain is at least 5 seed SDs with a margin for the 50 % recovery requirement (13.1 SDs, gain about 0.028 s, from the generator alone). The share 0.50 and the 1.01 ratio are declared values; they cannot be derived from the generator's parameters without running the check. If the check fails, it is reported and M6 stops; tolerances and signal sizes never change after the run. A code change is allowed only for a demonstrated implementation bug, and the rerun is recorded beside the failed run, as for the B2 + race recovery check in M5.
 - **Disclosure:** the in-race μ_ir absorbs the driver's level in each training race, so this GBM is not expected to correct the level error of μ̂ at t0 (the post-stop bias). A target built from walk-forward forecast errors was considered and is not used in M6 in any form; it would be a post-M5 amendment of D8.
+- **Implementation notes (before any GBM code or result):**
+  - **Training window** per target race: its B2 history (D16), restricted to the C-codes supported in it; races in race order by race start (session keys are not chronological in the development data).
+  - **Cross-fitting:** the window's races split into 5 contiguous folds (`numpy.array_split`: the first folds take one race more); per fold, B2 refitted on the other folds with support recomputed on them (D16).
+  - **μ_ir:** Huber location (D4's k, the fold fit's scale) of the driver's partial residuals over the fold's laps of that race.
+  - **Dropped laps:** a lap whose C-code has no fitted value in its fold's fit, and every lap of a fold whose fit is rank-deficient, is dropped from the targets and counted.
+  - **LightGBM 4.7.0** (pinned in `uv.lock`): objective `huber` with alpha = 1.345 × the MAD-based SD of the fitting rows' targets; `num_leaves` 7, `min_data_in_leaf` 200, `learning_rate` 0.05, at most 2,000 trees; every other parameter at the library default.
+  - **Early stopping:** the last ⌊0.2 × n⌋ races of the window form the early-stopping set, the others the fitting set. Training stops after 100 rounds without improvement of the Huber metric (same alpha) on that set; the best iteration is used, with no refit on all races.
+  - **Fallbacks:** fewer than 2,000 fitting rows, or fewer than 2 early-stopping races with rows, makes the window's GBM equal to B2, counted with its reason. A window without a B2 fit has no forecast.
+  - **Determinism:** `deterministic` true, `num_threads` 1, `seed` 0, `force_col_wise` true; rows in a fixed order.
+  - **Forecast:** the B2 forecast (the same walk-forward fit and μ̂) plus the predicted residual. Base features exactly D32: C-code index (the code's integer), target tyre age, target race lap; then the admitted groups' columns. Missing values stay missing (LightGBM's own handling).
+  - **Fallback rows:** a target lap whose C-code is unsupported in the window, or whose tyre age exceeds A_max(c) of the window, takes the B2 forecast bit for bit.
+  - **Generator extension** (`synthetic/teams.py`): team = driver // 2 (10 teams). One pattern `default_rng(10000).normal(0, sd, (10, C-codes))`, not centred; each lap gains `shift[team, c] × (age − 2)`, with 2 the generator's reference age, as in the sizing. With sd 0 (the default) the data are returned unchanged.
+    - Why a separate module: `synthetic/generator.py` is hash-locked from the M5 rerun and the lock helper refuses it once changed, so it stays byte-identical.
+  - **F3a in the check** (synthetic only; the real-data gate is closed, D35/s10): as of each race start, from that race's window with team as the lineage.
+    - D35's chronological halves and cell rule, and `team.fit_half` on each half and on the whole window.
+    - τ² = the covariance of the halves' shifts, clipped at 0; noise variance v = the variance of the halves' difference / 4.
+    - F3a = ŝ_window × τ² / (τ² + v). Missing for a cell not included, and for a window with fewer than 3 cells or a rank-deficient fit.
+  - **Check design:** E1 (41 races; races 1–20 history only, 21–41 scored; noise 0.39 s); seeds 0–9. MAE is pooled over seeds at stint laps ≤ h, on the common set of every forecast.
+  - **(a):** generator without team signal, GBM on the base features only: GBM / B2 MAE ≤ 1.01 at each h = 5, 10, 15, as E1 and S8 check each horizon.
+  - **(b):** team signal at sd 0.04 (below), GBM on the base features plus F3a. Share = (B2 MAE − GBM MAE) / (B2 MAE − oracle_R MAE) ≥ 0.50 at each h = 5, 10, 15.
+    - **oracle_R:** the B2 forecast plus the cell mean of (noise-free lap time − B2 forecast) by team × C-code × target tyre age, over the aligned target laps of the seed's scored races. It is the best correction available from (b)'s inputs, with no noise fitted.
+    - **Noise-free lap times:** the same seed with noise sd 0; plans and offsets are drawn before the noise.
+    - **oracle_A** (recorded, descriptive): B2 fitted, and μ̂ computed, on lap times without the team effect, plus the true effect at the target lap. This is the sizing's oracle; the share against it is recorded.
+  - **Development seeds:** 1000–1009, used for the sizing below and for development runs; the slow test runs 1000–1002. No check criterion is computed before the recorded run.
+  - **Pre-run findings** (generator only, seeds 1000–1009, no GBM fit):
+    1. **oracle_A is not reachable.** At sd 0.02 its gain is 0.055 / 0.061 / 0.073 s at h = 5 / 10 / 15, against the sized 0.028 s. The sizing script ignored what μ̂ at t0 absorbs: the team effect on the driver's earlier laps, often on another C-code. An oracle adding the true slope deviation in B2's form reaches −0.07 / 0.04 / 0.20 of oracle_A's gain.
+    2. **gain_R at sd 0.02** is 0.0115 / 0.0183 / 0.0308 s: 3.6 / 4.9 / 8.1 seed SDs.
+    3. **The ratio plateaus.** Over sd 0.03–0.10, gain_R / seed SD stays near 4.3 / 5.7 / 8.2. The between-seed SD scales with the signal (the fixed pattern's pass-through, not lap noise).
+  - **D21 records** (corrections before any GBM result; what was seen: the generator numbers above only, no GBM output):
+    - **oracle_R** replaces oracle_A as (b)'s denominator, and the 0.50 share applies at each h.
+    - **The detectability rule is withdrawn** (oracle gain ≥ 5 seed SDs): by finding 3, no size meets it.
+    - **Size 0.04:** the smallest value of the grid 0.03, 0.04, 0.05, 0.06, 0.08, 0.10 (declared before it was computed) with gain_R ≥ 0.028 s, the gain D31 sized for, at every h.
+      - At 0.04: gain_R 0.034 / 0.053 / 0.088 s; smallest per-seed gain_R 0.021 / 0.033 / 0.068 s; gain_R / gain_A 0.19 / 0.27 / 0.38.
+      - It lives in `m6_run.py` as `S12_TEAM_DEGRADATION_SD`, an override of the locked `[gbm_check] team_degradation_sd = 0.02`; the record carries both values.
+    - **Last change to (b):** if any further obstacle to (b) appears before the run, (b) becomes descriptive (computed and recorded, not decisive) and (a) alone decides.
+  - **Expectation, stated in advance:**
+    - (a): the GBM can only fit noise, and early stopping on held-out races limits it, so a correct implementation is unlikely to exceed 1.01. The chance is not quantified, because no GBM run exists.
+    - (b): oracle_R's correction is a cell mean of the scored races' noise-free truth. The GBM must learn the same correction from F3a and tyre age, with 7-leaf trees, on cross-fitted residuals centred on the in-race μ_ir rather than on μ̂ at t0. A share below 0.50 is a real possibility, likeliest at h = 5, where gain_R is smallest (0.034 s).
+    - A failure is reported under D31 (M6 stops) and is never handled by changing tolerances.
 
 ### D32 GBM base features (structural)
 Exactly B2's inputs: C-code index, target tyre age and target race lap (D16 forecast). Nothing else enters except through an admitted feature group.
