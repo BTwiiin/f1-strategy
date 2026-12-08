@@ -1,0 +1,3630 @@
+{
+  "bootstrap": 2000,
+  "by_window": {
+    "7779": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7953
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7953
+      ]
+    },
+    "7787": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7953
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7953
+      ]
+    },
+    "7953": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": []
+    },
+    "9070": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953
+      ]
+    },
+    "9078": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070
+      ]
+    },
+    "9094": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078
+      ]
+    },
+    "9102": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078
+      ]
+    },
+    "9110": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102
+      ]
+    },
+    "9118": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110
+      ]
+    },
+    "9126": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118
+      ]
+    },
+    "9133": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126
+      ]
+    },
+    "9141": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133
+      ]
+    },
+    "9149": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141
+      ]
+    },
+    "9157": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141
+      ]
+    },
+    "9165": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157
+      ]
+    },
+    "9173": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165
+      ]
+    },
+    "9181": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9213,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9213,
+        9221
+      ]
+    },
+    "9189": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9205,
+        9213,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9205,
+        9213,
+        9221
+      ]
+    },
+    "9197": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9205,
+        9213,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9205,
+        9213,
+        9221
+      ]
+    },
+    "9205": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9213,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9213,
+        9221
+      ]
+    },
+    "9213": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9221
+      ]
+    },
+    "9221": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173
+      ]
+    },
+    "9472": {
+      "d:C1": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221
+      ],
+      "g": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221
+      ]
+    },
+    "9480": {
+      "d:C1": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472
+      ],
+      "g": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472
+      ]
+    },
+    "9488": {
+      "d:C1": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480
+      ],
+      "g": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480
+      ]
+    },
+    "9496": {
+      "d:C1": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480
+      ],
+      "g": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488
+      ]
+    },
+    "9507": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9673
+      ]
+    },
+    "9515": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9673
+      ]
+    },
+    "9523": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9673
+      ]
+    },
+    "9531": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9673
+      ]
+    },
+    "9539": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9673
+      ]
+    },
+    "9550": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9673
+      ]
+    },
+    "9558": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9673
+      ]
+    },
+    "9566": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9673
+      ]
+    },
+    "9574": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9673
+      ]
+    },
+    "9582": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9673
+      ]
+    },
+    "9590": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9673
+      ]
+    },
+    "9598": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9673
+      ]
+    },
+    "9606": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9673
+      ]
+    },
+    "9617": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 8,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9606,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 8,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9606,
+        9673
+      ]
+    },
+    "9625": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 9,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 5,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9606,
+        9617,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 9,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9606,
+        9617,
+        9673
+      ]
+    },
+    "9644": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": true,
+        "pairs": 10,
+        "q05": 0.0007344998983326672,
+        "tau2": 0.002030667573345061
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9606,
+        9617,
+        9625,
+        9673
+      ],
+      "g": {
+        "open": true,
+        "pairs": 10,
+        "q05": 2.741244353440476e-05,
+        "tau2": 0.00020712203715854603
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9606,
+        9617,
+        9625,
+        9673
+      ]
+    },
+    "9655": {
+      "d:C1": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 6,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": true,
+        "pairs": 11,
+        "q05": 0.0006594622832243005,
+        "tau2": 0.0018821061001704428
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9606,
+        9617,
+        9625,
+        9644,
+        9673
+      ],
+      "g": {
+        "open": true,
+        "pairs": 11,
+        "q05": 3.0039735303901075e-05,
+        "tau2": 0.00021848645319866994
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9606,
+        9617,
+        9625,
+        9644,
+        9673
+      ]
+    },
+    "9662": {
+      "d:C1": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": true,
+        "pairs": 12,
+        "q05": 0.0008530193159462049,
+        "tau2": 0.001941865320501781
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 7,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 4,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9598,
+        9606,
+        9617,
+        9625,
+        9644,
+        9655,
+        9673
+      ],
+      "g": {
+        "open": false,
+        "pairs": 12,
+        "q05": 0.0,
+        "tau2": 0.00019754113713038314
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496,
+        9507,
+        9515,
+        9523,
+        9539,
+        9550,
+        9566,
+        9574,
+        9582,
+        9590,
+        9598,
+        9606,
+        9617,
+        9625,
+        9644,
+        9655,
+        9673
+      ]
+    },
+    "9673": {
+      "d:C1": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C2": {
+        "open": false,
+        "pairs": 2,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C3": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C4": {
+        "open": false,
+        "pairs": 1,
+        "q05": null,
+        "tau2": null
+      },
+      "d:C5": {
+        "open": false,
+        "pairs": 0,
+        "q05": null,
+        "tau2": null
+      },
+      "fitted_races": [
+        7779,
+        7787,
+        7953,
+        9078,
+        9102,
+        9110,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9496
+      ],
+      "g": {
+        "open": false,
+        "pairs": 3,
+        "q05": null,
+        "tau2": null
+      },
+      "history_races": [
+        7779,
+        7787,
+        7953,
+        9070,
+        9078,
+        9102,
+        9110,
+        9118,
+        9126,
+        9133,
+        9141,
+        9157,
+        9165,
+        9173,
+        9181,
+        9189,
+        9197,
+        9205,
+        9213,
+        9221,
+        9472,
+        9480,
+        9488,
+        9496
+      ]
+    }
+  },
+  "f2": "not admitted to the GBM (Q8b): D3 gate counts only",
+  "f3": "not admitted (gate), D35/s10: nothing computed",
+  "per_parameter": {
+    "d:C1": {
+      "max_pairs": 4,
+      "origins_rows_open": 0,
+      "training_rows_open": 0,
+      "windows_open": 0,
+      "windows_with_min_pairs": 0
+    },
+    "d:C2": {
+      "max_pairs": 7,
+      "origins_rows_open": 0,
+      "training_rows_open": 0,
+      "windows_open": 0,
+      "windows_with_min_pairs": 0
+    },
+    "d:C3": {
+      "max_pairs": 12,
+      "origins_rows_open": 90,
+      "training_rows_open": 2231,
+      "windows_open": 3,
+      "windows_with_min_pairs": 3
+    },
+    "d:C4": {
+      "max_pairs": 7,
+      "origins_rows_open": 0,
+      "training_rows_open": 0,
+      "windows_open": 0,
+      "windows_with_min_pairs": 0
+    },
+    "d:C5": {
+      "max_pairs": 4,
+      "origins_rows_open": 0,
+      "training_rows_open": 0,
+      "windows_open": 0,
+      "windows_with_min_pairs": 0
+    },
+    "g": {
+      "max_pairs": 12,
+      "origins_rows_open": 64,
+      "training_rows_open": 1384,
+      "windows_open": 2,
+      "windows_with_min_pairs": 3
+    }
+  },
+  "rows": {
+    "origins": 1433,
+    "training": 36128
+  },
+  "seconds": 4.095346333982889,
+  "seed": 0,
+  "windows": 45
+}
