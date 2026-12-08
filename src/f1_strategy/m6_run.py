@@ -12,7 +12,7 @@ added in its own M6 step; the others are stubs.
 import argparse
 import csv
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -613,6 +613,226 @@ def stage_s10(ctx: dict) -> None:
     )
 
 
+# --- M6-S11: feature columns (D33) -----------------------------------------------------------
+
+S11_FAR = "2100-01-01T00:00:00+00:00"  # retrospective enumeration of the rows only
+
+
+def s11_rows(info, frame: dict) -> dict[str, list[dict]]:
+    """The rows that carry features: every T1 origin of the scoring frame at its t0, and every
+    GBM training stint (stints with D16 training laps in a dry race; ``n_rows`` laps) at its
+    D31 checkpoint. ``fitted_at`` is when the fitted-set contract adds F1: the stint's
+    out-lap start (stint 1: its first lap's start)."""
+    from datetime import datetime
+
+    from f1_strategy.forecast import features, harness
+
+    far = datetime.fromisoformat(S11_FAR)
+    season = {sk: y for sk, (_, y) in features.circuits(info).items()}
+    meeting = dict(
+        info.reference("sessions").filter("session_name = 'Race'")
+        .project("session_key, meeting_key").fetchall()
+    )  # fmt: skip
+    origins_ = [
+        {"season": int(frame["season"][i]), "session_key": int(frame["session_key"][i]),
+         "driver_number": int(frame["driver_number"][i]),
+         "stint_number": int(frame["stint_number"][i]), "t": frame["t0"][i],
+         "fitted_at": frame["t0"][i], "n_rows": 1}
+        for i in range(len(frame["t0"]))
+    ]  # fmt: skip
+    laps = harness.history(info, far, config.load("model")["b2"]["first_training_race_lap"]).laps
+    n: dict[tuple, int] = {}
+    code: dict[tuple, str] = {}
+    for sk, d, k, c in zip(laps["session_key"], laps["driver_number"], laps["stint_number"],
+                           laps["compound_code"], strict=True):  # fmt: skip
+        key = (int(sk), int(d), int(k))
+        n[key] = n.get(key, 0) + 1
+        code.setdefault(key, str(c))
+    training, starts = [], {}
+    for sk, d, k in sorted(n):
+        if sk not in starts:
+            starts[sk] = (info.race_start(sk), features.stint_starts(info, sk, far))
+        race_start, out_lap = starts[sk]
+        s = out_lap.get((d, k))
+        training.append({
+            "season": season[sk], "session_key": sk, "driver_number": d, "stint_number": k,
+            "t": features.training_checkpoint(k, race_start, s), "fitted_at": s,
+            "n_rows": n[(sk, d, k)], "training_code": code[(sk, d, k)],
+        })  # fmt: skip
+    for r in origins_ + training:
+        r["meeting_key"] = int(meeting[r["session_key"]])
+    return {"origins": origins_, "training": training}
+
+
+def _s11_frame() -> dict:
+    acc_s = _access()
+    try:
+        return scoring.origin_frame(acc_s)
+    finally:
+        acc_s.close()
+
+
+def _missingness(rows: list[dict], columns: Sequence[str]) -> dict:
+    """Per season and column: rows, missing rows, missing share; training rows are weighted
+    by their laps (``n_rows``)."""
+    out: dict = {}
+    for season in sorted({r["season"] for r in rows}):
+        part = [r for r in rows if r["season"] == season]
+        total = sum(r["n_rows"] for r in part)
+        cols = {}
+        for c in columns:
+            miss = sum(r["n_rows"] for r in part if r.get(c) is None)
+            cols[c] = {"missing": miss, "share": miss / total if total else None}
+        out[str(season)] = {"rows": total, "stints": len(part), "columns": cols}
+    return out
+
+
+def _write_rows(path: Path, rows: list[dict], columns: Sequence[str]) -> None:
+    head = ["season", *KEY, "t", "n_rows", *columns]
+    with path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(head)
+        w.writerows([["" if r.get(c) is None else r[c] for c in head] for r in rows])
+
+
+def _s11_run(stage: str, ctx: dict, compute: Callable, columns: Sequence[str], extra=None) -> dict:
+    import time
+
+    from f1_strategy.forecast.information import AsOf
+
+    started = time.perf_counter()
+    frame = _s11_frame()
+    acc = _access()
+    try:
+        info = AsOf(acc)
+        rows = s11_rows(info, frame)
+        for part in rows.values():
+            for r in part:
+                r.update(compute(info, r))
+    finally:
+        acc.close()
+    paths = []
+    for name, part in rows.items():
+        path = OUT / f"{stage}_features_{name}.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _write_rows(path, part, columns)
+        paths.append(path)
+    summary = {name: _missingness(part, columns) for name, part in rows.items()}
+    summary["kinds"] = {
+        name: {str(s): _counts([r.get("gap_kind") for r in part if r["season"] == s])
+               for s in sorted({r["season"] for r in part})}
+        for name, part in rows.items()
+    } if "gap_kind" in columns else {}  # fmt: skip
+    summary |= extra or {}
+    summary["seconds"] = time.perf_counter() - started
+    sum_path = OUT / f"{stage}_summary.json"
+    sum_path.write_text(json.dumps(summary, indent=2, sort_keys=True, default=str) + "\n")
+    paths.append(sum_path)
+    m6_provenance.write_record(REPO, stage, ctx["state"], paths, ctx["upstream"])
+    print(f"stage {stage}: wrote {', '.join(str(p.relative_to(REPO)) for p in paths)}")
+    return summary
+
+
+def _counts(values: list) -> dict:
+    out: dict = {}
+    for v in values:
+        out[str(v)] = out.get(str(v), 0) + 1
+    return out
+
+
+def stage_s11a(ctx: dict) -> None:
+    """M6-S11a: F1, F4, F5 for every origin at t0 and every GBM training stint at its D31
+    checkpoint (F1 at the fitted-set contract time). Counts and missingness only."""
+    from f1_strategy.forecast import features as ft
+
+    cfg = ft.FeatureConfig.from_config()
+
+    def compute(info, r):
+        f1 = (ft.f1(info, r["session_key"], r["driver_number"], r["stint_number"], r["fitted_at"])
+              if r["fitted_at"] is not None else dict.fromkeys(ft.F1_COLUMNS))  # fmt: skip
+        if r["t"] is None:
+            return {**f1, **dict.fromkeys(ft.F4_COLUMNS + ft.F5_COLUMNS)}
+        return {**f1, **ft.f4(info, r["session_key"], r["t"], cfg),
+                **ft.f5(info, r["session_key"], r["driver_number"], r["t"], cfg)}  # fmt: skip
+
+    _s11_run("s11a", ctx, compute, ft.F1_COLUMNS + ft.F4_COLUMNS + ft.F5_COLUMNS)
+
+
+def stage_s11b(ctx: dict) -> None:
+    """M6-S11b: F6 for every origin at t0 and every training stint at its checkpoint; a
+    session contributes only if it ended before the checkpoint."""
+    from f1_strategy.forecast import features as ft
+
+    cfg = ft.FeatureConfig.from_config()
+    cache: dict = {}
+
+    def compute(info, r):
+        if "weekends" not in cache:
+            cache["weekends"] = ft.weekends(info)
+        wk = cache["weekends"][r["meeting_key"]]
+        if r["t"] is None:
+            return {**dict.fromkeys(ft.F6_COLUMNS), "ata": (wk.season, wk.name) in ft.ATA_MEETINGS}
+        code = r.get("training_code")
+        if code is None:
+            fit = info.fitted_set(r["session_key"], r["driver_number"], r["stint_number"], r["t"])
+            code = None if fit is None else fit["compound_code"]
+        return ft.f6(info, wk, r["driver_number"], code, r["t"], cfg)
+
+    _s11_run("s11b", ctx, compute, ft.F6_COLUMNS)
+
+
+def stage_s11c(ctx: dict) -> None:
+    """M6-S11c: F3 is not admitted (gate, D35/s10): nothing computed. F2 is not admitted to the
+    GBM (Q8b): the D3 gate per parameter as of each row's race start, counts only."""
+    import time
+
+    from f1_strategy.forecast import features as ft
+    from f1_strategy.forecast.information import AsOf
+
+    started = time.perf_counter()
+    cfg = ft.FeatureConfig.from_config()
+    frame = _s11_frame()
+    acc = _access()
+    try:
+        info = AsOf(acc)
+        rows = s11_rows(info, frame)
+        circuit = ft.circuits(info)
+        races = sorted({r["session_key"] for part in rows.values() for r in part},
+                       key=info.race_start)  # fmt: skip
+        windows = {sk: ft.f2_gate(info, info.race_start(sk), cfg, circuit) for sk in races}
+    finally:
+        acc.close()
+    per_param = {}
+    for p in ft.F2_PARAMETERS:
+        open_ = [sk for sk in races if windows[sk][p]["open"]]
+        per_param[p] = {
+            "windows_open": len(open_),
+            "windows_with_min_pairs": sum(
+                windows[sk][p]["pairs"] >= cfg.min_pooled_edition_pairs for sk in races
+            ),  # fmt: skip
+            "max_pairs": max(windows[sk][p]["pairs"] for sk in races),
+            **{
+                f"{name}_rows_open": sum(r["n_rows"] for r in part if r["session_key"] in open_)
+                for name, part in rows.items()
+            },  # fmt: skip
+        }
+    res = {
+        "f3": "not admitted (gate), D35/s10: nothing computed",
+        "f2": "not admitted to the GBM (Q8b): D3 gate counts only",
+        "windows": len(races),
+        "rows": {name: sum(r["n_rows"] for r in part) for name, part in rows.items()},
+        "per_parameter": per_param,
+        "by_window": {str(sk): windows[sk] for sk in races},
+        "bootstrap": ft.F2_BOOTSTRAP,
+        "seed": ft.F2_SEED,
+        "seconds": time.perf_counter() - started,
+    }
+    _finish("s11c", ctx, {"s11c_f2_gate.json": res})
+    print(f"stage s11c: F2 windows {len(races)}; " + "; ".join(
+        f"{p} open {v['windows_open']} (>= min pairs {v['windows_with_min_pairs']}, "
+        f"max pairs {v['max_pairs']})" for p, v in per_param.items()))  # fmt: skip
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
@@ -625,6 +845,9 @@ STAGE_RUNNERS |= {
     "s8": stage_s8,
     "s9": stage_s9,
     "s10": stage_s10,
+    "s11a": stage_s11a,
+    "s11b": stage_s11b,
+    "s11c": stage_s11c,
 }
 
 
