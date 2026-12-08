@@ -1,0 +1,168 @@
+{
+  "kinds": {
+    "origins": {
+      "2023": {
+        "lapped": 1,
+        "none": 1,
+        "seconds": 746
+      },
+      "2024": {
+        "lapped": 1,
+        "none": 3,
+        "seconds": 681
+      }
+    },
+    "training": {
+      "2023": {
+        "none": 299,
+        "seconds": 679
+      },
+      "2024": {
+        "lapped": 1,
+        "none": 298,
+        "seconds": 693
+      }
+    }
+  },
+  "origins": {
+    "2023": {
+      "columns": {
+        "gap_ahead_s": {
+          "missing": 2,
+          "share": 0.00267379679144385
+        },
+        "gap_kind": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "new_set": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "position_change": {
+          "missing": 51,
+          "share": 0.06818181818181818
+        },
+        "track_temperature": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "track_temperature_change": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "tyre_age_at_start": {
+          "missing": 0,
+          "share": 0.0
+        }
+      },
+      "rows": 748,
+      "stints": 748
+    },
+    "2024": {
+      "columns": {
+        "gap_ahead_s": {
+          "missing": 4,
+          "share": 0.00583941605839416
+        },
+        "gap_kind": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "new_set": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "position_change": {
+          "missing": 27,
+          "share": 0.03941605839416058
+        },
+        "track_temperature": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "track_temperature_change": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "tyre_age_at_start": {
+          "missing": 0,
+          "share": 0.0
+        }
+      },
+      "rows": 685,
+      "stints": 685
+    }
+  },
+  "seconds": 31.395445625006687,
+  "training": {
+    "2023": {
+      "columns": {
+        "gap_ahead_s": {
+          "missing": 3356,
+          "share": 0.1964296166227685
+        },
+        "gap_kind": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "new_set": {
+          "missing": 277,
+          "share": 0.016213052385133157
+        },
+        "position_change": {
+          "missing": 4406,
+          "share": 0.2578870354111794
+        },
+        "track_temperature": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "track_temperature_change": {
+          "missing": 131,
+          "share": 0.007667544629792215
+        },
+        "tyre_age_at_start": {
+          "missing": 277,
+          "share": 0.016213052385133157
+        }
+      },
+      "rows": 17085,
+      "stints": 978
+    },
+    "2024": {
+      "columns": {
+        "gap_ahead_s": {
+          "missing": 4480,
+          "share": 0.2352570498345849
+        },
+        "gap_kind": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "new_set": {
+          "missing": 225,
+          "share": 0.01181536522606732
+        },
+        "position_change": {
+          "missing": 5971,
+          "share": 0.3135535367326577
+        },
+        "track_temperature": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "track_temperature_change": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "tyre_age_at_start": {
+          "missing": 225,
+          "share": 0.01181536522606732
+        }
+      },
+      "rows": 19043,
+      "stints": 992
+    }
+  }
+}
