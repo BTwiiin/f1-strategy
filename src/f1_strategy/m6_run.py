@@ -833,6 +833,40 @@ def stage_s11c(ctx: dict) -> None:
         f"max pairs {v['max_pairs']})" for p, v in per_param.items()))  # fmt: skip
 
 
+# --- M6-S12: synthetic check of the GBM (D31) ------------------------------------------------
+
+# D21 override of the locked [gbm_check] team_degradation_sd (0.02): the team-signal size of
+# check (b), recorded under D31's implementation notes (smallest grid value with a reachable
+# oracle gain of at least 0.028 s at every horizon). The record carries both values.
+S12_TEAM_DEGRADATION_SD = 0.04
+S12_CODE = ("src/f1_strategy/forecast/gbm.py", "src/f1_strategy/synthetic/gbm_check.py",
+            "src/f1_strategy/synthetic/teams.py")  # fmt: skip
+
+
+def stage_s12(ctx: dict) -> None:
+    """M6-S12: the GBM's synthetic check on seeds 0..seeds-1, run once and recorded whatever
+    its outcome (D31: a failure is reported and M6 stops)."""
+    from dataclasses import replace
+
+    from f1_strategy.synthetic import gbm_check
+
+    locked = gbm_check.GBMCheckConfig.from_config()
+    chk = replace(locked, team_degradation_sd=S12_TEAM_DEGRADATION_SD)
+    res = gbm_check.run(chk)
+    res["team_degradation_sd_override"] = {
+        "config": locked.team_degradation_sd, "used": chk.team_degradation_sd,
+        "record": "D21 record under D31's implementation notes",
+    }  # fmt: skip
+    res["b_decisive"] = True
+    res["code_sha256"] = {p: m6_locks.file_sha256(REPO / p) for p in S12_CODE}
+    _finish("s12", ctx, {"s12_gbm_check.json": res})
+    a, b = res["null"], res["team"]
+    print(
+        f"stage s12: passed={res['passed']}; (a) ratio={a['ratio']}, ok={a['ratio_ok']}; "
+        f"(b) share_R={b['share_R']}, ok={b['share_ok']}"
+    )
+
+
 STAGE_RUNNERS: dict[str, Callable[[dict], None]] = {
     name: _not_yet(name) for name in m6_locks.real_spec(REPO).stages
 }
@@ -848,6 +882,7 @@ STAGE_RUNNERS |= {
     "s11a": stage_s11a,
     "s11b": stage_s11b,
     "s11c": stage_s11c,
+    "s12": stage_s12,
 }
 
 
