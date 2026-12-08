@@ -1,0 +1,112 @@
+{
+  "kinds": {},
+  "origins": {
+    "2023": {
+      "columns": {
+        "ata": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_laps": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_slope": {
+          "missing": 594,
+          "share": 0.7941176470588235
+        },
+        "quali_compound": {
+          "missing": 134,
+          "share": 0.17914438502673796
+        },
+        "quali_gap": {
+          "missing": 134,
+          "share": 0.17914438502673796
+        }
+      },
+      "rows": 748,
+      "stints": 748
+    },
+    "2024": {
+      "columns": {
+        "ata": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_laps": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_slope": {
+          "missing": 520,
+          "share": 0.7591240875912408
+        },
+        "quali_compound": {
+          "missing": 58,
+          "share": 0.08467153284671533
+        },
+        "quali_gap": {
+          "missing": 58,
+          "share": 0.08467153284671533
+        }
+      },
+      "rows": 685,
+      "stints": 685
+    }
+  },
+  "seconds": 23.440010584017728,
+  "training": {
+    "2023": {
+      "columns": {
+        "ata": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_laps": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_slope": {
+          "missing": 13366,
+          "share": 0.7823236757389523
+        },
+        "quali_compound": {
+          "missing": 2422,
+          "share": 0.14176177933860112
+        },
+        "quali_gap": {
+          "missing": 2422,
+          "share": 0.14176177933860112
+        }
+      },
+      "rows": 17085,
+      "stints": 978
+    },
+    "2024": {
+      "columns": {
+        "ata": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_laps": {
+          "missing": 0,
+          "share": 0.0
+        },
+        "long_run_slope": {
+          "missing": 13862,
+          "share": 0.7279315233944231
+        },
+        "quali_compound": {
+          "missing": 763,
+          "share": 0.04006721629995274
+        },
+        "quali_gap": {
+          "missing": 763,
+          "share": 0.04006721629995274
+        }
+      },
+      "rows": 19043,
+      "stints": 992
+    }
+  }
+}
