@@ -235,6 +235,8 @@ def long_run_slope(
         _laps_in(info, t, sessions)
         .filter(_col("driver_number") == _const(driver))
         .filter(_col("compound_code") == _const(code))
+        # A fixed order: the float sums must not depend on the table's physical row order.
+        .order("session_key, stint_number, lap_number")
         .project("session_key, stint_number, tyre_age, lap_duration")
         .fetchall()
     )

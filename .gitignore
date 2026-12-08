@@ -24,6 +24,8 @@ data/raw/
 # Generated reports. M6 stage records, the change log and superseded records (JSON) are
 # tracked; large outputs (CSV) are not.
 reports/*
+!reports/model_comparison_2024.md
+!reports/model_comparison_2024.csv
 !reports/m6_models/
 reports/m6_models/*
 !reports/m6_models/*.json
