@@ -13,7 +13,7 @@ This project forecasts how fast a Formula 1 driver will lap on a new set of tyre
 
 ## Approach
 
-A forecast starts when a driver leaves the pits on a new set of tyres. It covers the laps of that stint (one run on one tyre set). Models form a ladder, from simple to complex. A model is kept only if it beats every simpler model on races it has not seen:
+A forecast starts when a driver leaves the pits on a new set of tyres. It covers the laps of that stint (one run on one tyre set). Models range from simple to complex. A new model replaces B2 only if its paired MAE difference against B2 over the first 10 laps has a 90 % interval entirely below zero ([`docs/protocol_change.md`](docs/protocol_change.md)):
 
 - **B0** repeats the average of the driver's last three clean laps.
 - **B1** adjusts B0 with historical averages for the tyre compound and tyre age.
@@ -44,11 +44,16 @@ All numbers are for 2024, on one shared set of 7355 laps from 598 forecast point
 - **GAM:** ahead of B2 at every horizon (5, 10 and 15 laps), but its interval just touches zero. It will be tested again on 2025.
 - **GBM:** no gain over B2, and none of the feature groups helped.
 - **Read more:** [`reports/model_comparison_2024.md`](reports/model_comparison_2024.md) has the full comparison, and [`docs/protocol_change.md`](docs/protocol_change.md) has the rule and the 2025 plan.
-- **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
+- **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s. One dry race (9655) is not scored because it has only 2 usable stops of its own, so 15 + 5 = 20 of the 21 races are scored ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
 
 ## How the results are kept honest
 
-The rules for every verdict were written down and committed before any result they judge. The settings and code that produce a verdict are locked by file hash, and the pipeline refuses to run if a locked file has changed. Two data errors were found after results existed:
+- **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
+- **No look-ahead:** leakage tests must pass.
+- **Holdout:** 2025 stays sealed until one final run.
+- **History:** an earlier, heavier protocol (a decision log, hash locks and synthetic gates) stays in the repository as history. It was simplified, and [`docs/protocol_change.md`](docs/protocol_change.md) gives the reasons.
+
+Two data errors were found after results existed:
 - a standing restart after a red flag was counted as a clean lap;
 - a pit stop without a tyre change split one stint in two.
 
@@ -56,14 +61,8 @@ The first was found after the forecast results were in, the second while inspect
 
 ## What is next
 
-- **Model comparison (in progress):**
-  - GAM and GBM against the baselines;
-  - tests of feature groups: tyre-set history, team and driver, weather, traffic, same-weekend sessions;
-  - calibrated forecast intervals;
-  - a pre-race pace profile;
-  - leave-one-circuit-out checks.
-- **Strategy:** feed the kept models into the strategy simulator and compare one- and two-stop plans with their uncertainty. Then freeze the code.
-- **Holdout:** one run on 2025 from the frozen code, reported once.
+- **Strategy:** compare one stop with two stops for one car on 2024, from B2 and the pit-loss estimate. The rule is in [`docs/protocol_change.md`](docs/protocol_change.md).
+- **Holdout:** open 2025 once, following the plan in [`docs/protocol_change.md`](docs/protocol_change.md).
 - **Tooling:** a command-line tool and one reproducible race report.
 
 **Limitations:**
@@ -75,8 +74,8 @@ The first was found after the forecast results were in, the second while inspect
 ## Where to read more
 
 - [`docs/scope.md`](docs/scope.md), [`docs/forecasting.md`](docs/forecasting.md), [`docs/evaluation.md`](docs/evaluation.md): purpose, data, forecasting tasks, model ladder, splits and evaluation rules.
-- [`docs/modelling_plan.md`](docs/modelling_plan.md): every data-dependent decision with its evidence.
-  - The keep rule is D9, made operational by D19 (intervals), D22 (stability), D23 (the 0.023 s floor), D24 (the ladder) and D25 (the underpowered label).
+- [`docs/protocol_change.md`](docs/protocol_change.md): the current rules (model comparison, strategy comparison and the 2025 plan).
+- [`docs/modelling_plan.md`](docs/modelling_plan.md): the history of earlier decisions, with their evidence.
   - The errata are under "Open items after M5".
   - The evidence is in the [`notebooks/`](notebooks).
 - [`docs/data_quality.md`](docs/data_quality.md): lap cleaning, known data issues and the recorded errata.
