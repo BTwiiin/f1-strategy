@@ -24,24 +24,26 @@ Testing is walk-forward: each 2024 race is forecast using only what was known at
 
 ## Results so far
 
-All numbers are for 2024, on one shared set of 7355 laps from 598 forecast points (stints) in 21 dry races. MAE (mean absolute error) is the average gap between the forecast and the real lap time, in seconds, over the first 10 laps of each stint.
+All numbers are for 2024, on one shared set of 7355 laps from 598 forecast points (stints) in 21 dry races. MAE (mean absolute error) is the average gap between the forecast and the real lap time, in seconds, over the first 10 laps of each stint. The difference is the model's MAE minus B2's, so a negative value means the model is more accurate than B2. Its 90 % interval comes from resampling whole races.
 
-| Model | MAE, first 10 laps | Gain over the simpler model (90 % interval) | Verdict |
-|---|---|---|---|
-| B0 | 1.400 s | — | baseline |
-| B1 | 1.380 s | vs. B0: 0.020 s (−0.043 to 0.083) | not kept |
-| B2 | 0.660 s | vs. B1: 0.719 s (0.654 to 0.785)<br>vs. B0: 0.740 s (0.643 to 0.837) | kept |
-| B2 + race | 0.623 s | vs. B2: 0.038 s (−0.001 to 0.076) | not kept |
+| Model | MAE, first 10 laps | Difference vs. B2 (90 % interval) |
+|---|---|---|
+| B0 | 1.4002 s | +0.7398 s (+0.6427 to +0.8369) |
+| B1 | 1.3798 s | +0.7195 s (+0.6537 to +0.7853) |
+| B2 | 0.6603 s | — |
+| GAM | 0.6360 s | −0.0244 s (−0.0503 to +0.0015) |
+| GBM | 0.6597 s | −0.0006 s (−0.0144 to +0.0133) |
+| GBM + F1 (tyre-set history) | 0.6627 s | +0.0024 s (−0.0098 to +0.0146) |
+| GBM + F4 (track temperature) | 0.6595 s | −0.0009 s (−0.0145 to +0.0128) |
+| GBM + F5 (traffic) | 0.6624 s | +0.0020 s (−0.0089 to +0.0130) |
+| GBM + F6 (same-weekend pace) | 0.6683 s | +0.0080 s (−0.0029 to +0.0190) |
+| GBM + all four groups | 0.6620 s | +0.0017 s (−0.0106 to +0.0140) |
 
-- **Sources:** MAE from [`reports/m5_baselines.md`](reports/m5_baselines.md); gains, intervals and verdicts from [`reports/m6_models/s5_verdicts.json`](reports/m6_models/s5_verdicts.json).
-- **Gain** is the simpler model's MAE minus the more complex model's MAE, so a positive gain means the complex model is more accurate. The reports print the opposite sign (complex minus simpler).
-- **B2 + race** is B2 updated with the laps already run in the current race.
-- **The 90 % interval** comes from resampling whole races, so it reflects race-to-race variation.
-- **Rule for keeping a model:** the gain is at least 0.023 s, and its interval excludes zero. The gain holds in both halves of the season and in at least 60 % of races. The model is not clearly worse at 5 and 15 laps.
-- **Why B1 is not kept:** the gain is below 0.023 s, and the interval includes zero. The gain holds in too few races, and B1 cannot be shown to be no worse at 15 laps.
-- **Why B2 + race is not kept:** the interval includes zero, and the gain holds in too few races. Both "not kept" verdicts were known in advance from the published intervals.
-- **What this means:** B2 is the model the next steps must beat.
-- **Caveat:** the "not clearly worse" check is labelled underpowered. With 21 races the intervals are wide, so it rejects good models more often than intended.
+- **Rule:** a model beats B2 if its interval lies entirely below zero. Among those, the lowest MAE wins. The rule was written down before any GAM or GBM result.
+- **B2** remains the model to beat: no other model passes the rule.
+- **GAM:** ahead of B2 at every horizon (5, 10 and 15 laps), but its interval just touches zero. It will be tested again on 2025.
+- **GBM:** no gain over B2, and none of the feature groups helped.
+- **Read more:** [`reports/model_comparison_2024.md`](reports/model_comparison_2024.md) has the full comparison, and [`docs/protocol_change.md`](docs/protocol_change.md) has the rule and the 2025 plan.
 - **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
 
 ## How the results are kept honest

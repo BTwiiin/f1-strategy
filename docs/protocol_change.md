@@ -27,3 +27,11 @@ Synthetic gates, stage records, lock files and D-number paperwork. Existing code
 - **Beating B2:** a model beats B2 if its paired MAE difference against B2 at h = 10 has a 90 % interval entirely below 0. The difference is `metrics.paired_mae_difference` with the `[metrics]` bootstrap settings: a race-cluster bootstrap.
 - **Winner:** among models that beat B2, the one with the lowest h = 10 MAE. If none beats B2, B2 stays.
 - **Also reported:** h = 5 and h = 15 are shown beside h = 10 but do not decide.
+
+## 2025 holdout plan (written before any 2025 data is read)
+
+- **When:** 2025 is opened once, after the strategy work (M7) is done.
+- **Primary:** B2 on 2025, with B0 and B1 for context, using the same walk-forward and metrics as on 2024.
+- **Secondary, declared now:** GAM against B2 on 2025, with the same rule as on 2024. The GAM beats B2 if its paired MAE difference at h = 10 has a 90 % interval entirely below 0.
+- **Not carried:** the GBM is not run on 2025.
+- **No additions:** no other model or rule is added after 2025 is opened.
