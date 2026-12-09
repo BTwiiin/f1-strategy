@@ -46,6 +46,15 @@ All numbers are for 2024, on one shared set of 7355 laps from 598 forecast point
 - **Read more:** [`reports/model_comparison_2024.md`](reports/model_comparison_2024.md) has the full comparison, and [`docs/protocol_change.md`](docs/protocol_change.md) has the rule and the 2025 plan.
 - **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s. One dry race (9655) is not scored because it has only 2 usable stops of its own, so 15 + 5 = 20 of the 21 races are scored ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
 
+### Strategy (2024)
+
+- **What it is:** for each of the 21 dry 2024 races, B2 and the pit-loss estimate compare the best one-stop plan with the best two-stop plan for one car. The comparison is model-implied, not causal, and no plan is claimed to be optimal. The rule is in [`docs/protocol_change.md`](docs/protocol_change.md), the results in [`reports/strategy_2024.md`](reports/strategy_2024.md).
+- **Calls:** 13 races one stop, 1 race two stops, 7 races too close.
+- **Leaning to one stop:** the model leans to one stop, as stated in advance. In the races called one stop, two stops would pay only if a stop cost about 10–17 s (the break-even), against estimated stop costs of 18–28 s.
+- **Field check:** descriptive and confounded. The model agrees with the field's most common stop count in 5 of 12 races with a clear call and a clear field mode. In every disagreement but one, the model calls one stop where most of the field stopped twice.
+- **Monaco (9523):** this is the other disagreement. It counts only because tyre changes under the lap-1 red flag are not recorded as stops, so its field mode reads 0; without Monaco the agreement is 5 of 11. Monaco's own two-stop call also ignores track position, which the simulator does not model.
+- **Support limit:** in 7 races a best plan ends a C5 stint at the largest C5 tyre age seen in the history. There, that limit, not the model, shapes the plan.
+
 ## How the results are kept honest
 
 - **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
@@ -61,8 +70,8 @@ The first was found after the forecast results were in, the second while inspect
 
 ## What is next
 
-- **Strategy:** compare one stop with two stops for one car on 2024, from B2 and the pit-loss estimate. The rule is in [`docs/protocol_change.md`](docs/protocol_change.md).
-- **Holdout:** open 2025 once, following the plan in [`docs/protocol_change.md`](docs/protocol_change.md).
+- **Strategy:** done on 2024 (see above). Next is a code freeze.
+- **Holdout:** then open 2025 once, following the plan in [`docs/protocol_change.md`](docs/protocol_change.md).
 - **Tooling:** a command-line tool and one reproducible race report.
 
 **Limitations:**
