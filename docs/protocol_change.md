@@ -64,6 +64,7 @@ Synthetic gates, stage records, lock files and D-number paperwork. Existing code
   - "One stop" if the 90 % interval of Δ is entirely above 0, and the pit-loss estimate is more than the margin away from break-even, on the one-stop side.
   - "Two stops" in the mirror case.
   - Otherwise "too close".
+  - If no plan of one stop class remains after exclusions, the call is "no comparison", Δ and break-even are not reported, and the race is counted under that call in the summary.
 - **Field check:** descriptive and confounded, with no threshold.
   - It covers only races with a green-flag lap share of at least 0.80, no red flag after lap 1 and no intermediate or wet tyre.
   - The field's stop count is the most common number of tyre-changing stops among classified finishers. A tie is reported as a tie.

@@ -6,7 +6,7 @@ tables (static check in tests/test_forecast_scoring.py). Use a separate ``Access
 scoring so that forecast code never shares its connection.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 
@@ -92,3 +92,43 @@ def align(
         return np.array([], dtype=int), np.array([], dtype=int)
     g, t = zip(*pairs, strict=True)
     return np.array(g), np.array(t)
+
+
+def field_mode(stops: Sequence[int]) -> tuple[int | None, tuple[int, ...]]:
+    """Most common stop count and the tied counts: ``(mode, ())`` when one count is most
+    common, ``(None, counts)`` on a tie, ``(None, ())`` without finishers."""
+    counts: dict[int, int] = {}
+    for s in stops:
+        counts[int(s)] = counts.get(int(s), 0) + 1
+    if not counts:
+        return None, ()
+    top = max(counts.values())
+    modes = tuple(sorted(s for s, n in counts.items() if n == top))
+    return (modes[0], ()) if len(modes) == 1 else (None, modes)
+
+
+def field_summary(rows: Sequence[Mapping]) -> dict[int, dict]:
+    """Per race: ``dry``, ``checked`` (enters the field check) and, for checked races, the
+    field's modal stop count or its tie (rows of ``strategy_field_stops.sql``)."""
+    out: dict[int, dict] = {}
+    for r in rows:
+        race = out.setdefault(int(r["session_key"]), {"dry": bool(r["dry"]),
+                              "checked": bool(r["checked"]), "stops": []})  # fmt: skip
+        if r["driver_number"] is not None:
+            race["stops"].append(int(r["stops"]))
+    for race in out.values():
+        stops = race.pop("stops")
+        race["mode"], race["tie"] = field_mode(stops) if race["checked"] else (None, ())
+    return out
+
+
+def field_stops(scoring: Access, season: int, min_green_share: float) -> dict[int, dict]:
+    """``field_summary`` of every race of ``season`` (after-race data, scoring only). Refuses a
+    dry race with incomplete result status, as ``prepare`` does."""
+    prepare(scoring)
+    rel = scoring.con.sql(
+        sql.load("strategy_field_stops"),
+        params={"season": season, "min_green_share": min_green_share},
+    )
+    cols = rel.columns
+    return field_summary([dict(zip(cols, r, strict=True)) for r in rel.fetchall()])
