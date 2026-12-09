@@ -44,6 +44,12 @@ Found by the M6 extreme-error detector (D28 in [`modelling_plan.md`](modelling_p
 
 Effects on the canonical tables: race stints 2,631 → 2,508; 120 stops become `tyre_change = false` (at 3 Melbourne 2023 passages the same out-lap also starts a new set); no lap changes its exclusion reason. At Melbourne 2023 the tyre age of 247 laps (6 drivers, 214 clean) moves by one lap: the shift rule had applied OpenF1's start age to the out-lap of a passage on the same set. Effects on M4 and M5 results: [`modelling_plan.md`](modelling_plan.md#open-items-after-m5).
 
+### Known issue: Monaco 2024 lap-1 red flag
+
+Monaco 2024 (session 9523) was red-flagged on lap 1. Neither issue below is corrected.
+- **Stops:** tyre changes made under the red flag are not in `pit_stops`. The strategy field check therefore reads 0 stops for this race (README, Strategy (2024)).
+- **Tyre age:** OpenF1 restamps lap 1 to the resumption, so sets fitted under the red flag likely carry tyre ages one lap high on laps 2–78. This affects 708 history laps of 10 drivers from lap 6 on; compounds are correct. A constant age shift is mostly absorbed by B2's driver-race level. This is a reading of the timing records, not confirmed against an outside source.
+
 ## Tyre-age semantics
 
 `tyre_age = tyre_age_at_start + (lap − lap_start) + 1`. The out-lap of a new set has age 1, and neutralised laps count. A pit passage on the same set does not restart the count: the stint continues through it.
