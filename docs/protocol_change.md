@@ -35,3 +35,54 @@ Synthetic gates, stage records, lock files and D-number paperwork. Existing code
 - **Secondary, declared now:** GAM against B2 on 2025, with the same rule as on 2024. The GAM beats B2 if its paired MAE difference at h = 10 has a 90 % interval entirely below 0.
 - **Not carried:** the GBM is not run on 2025.
 - **No additions:** no other model or rule is added after 2025 is opened.
+
+## Strategy comparison on 2024 (written before any result)
+
+- **Question:** for each 2024 dry race, is the best one-stop plan or the best two-stop plan faster for one car, according to B2 and the pit-loss estimate? By how much?
+- **Inputs:** all are known before the race start.
+  - B2, fitted on the race's history as in the walk-forward: compound offsets and linear wear per C-code. The common trend is shared by all plans and does not change the difference.
+  - The D14 pit-loss estimate and its level (circuit or global).
+  - The nominated compounds and the scheduled race laps.
+  - The event rules in `config/events/`.
+  - Every plan starts on a new set.
+- **Plans:** all legal plans with 1 and 2 stops (`simulation/plans.py`).
+  - A plan is excluded if any stint reaches a tyre age above the largest age of that C-code in the race's history.
+  - A plan is also excluded if it uses a C-code with no B2 value.
+  - Exclusions are counted and reported.
+- **Difference:** Δ = time of the best two-stop plan minus time of the best one-stop plan (`simulation/simulator.py`). Δ > 0 favours one stop.
+- **Tyre uncertainty:**
+  - The history races are resampled by a race-cluster bootstrap, and B2 is refitted on each sample. A race drawn twice is relabelled as two distinct races.
+  - The samples come from `config/evaluation.toml`: `parameter_bootstrap_samples` = 200 under `[intervals]`, and the seed `bootstrap_seed` = 0 under `[metrics]`.
+  - Pit loss is held at its estimate in this bootstrap.
+  - The plan set is fixed by the point fit. A sample in which any plan of that set has no value is dropped and counted.
+  - The 90 % interval of Δ is the 5th to 95th percentile over samples. The best plan of each class is taken per sample.
+- **Pit-loss margin:**
+  - Within a stop class every plan has the same pit loss, so Δ is linear in it.
+  - The break-even pit loss is the pit loss at which Δ = 0 at the point fit.
+  - The margin is the S10 mean absolute error of the estimate's level: 0.78 s for circuit, 3.16 s for global.
+- **Call per race:**
+  - "One stop" if the 90 % interval of Δ is entirely above 0, and the pit-loss estimate is more than the margin away from break-even, on the one-stop side.
+  - "Two stops" in the mirror case.
+  - Otherwise "too close".
+- **Field check:** descriptive and confounded, with no threshold.
+  - It covers only races with a green-flag lap share of at least 0.80, no red flag after lap 1 and no intermediate or wet tyre.
+  - The field's stop count is the most common number of tyre-changing stops among classified finishers. A tie is reported as a tie.
+  - Agreement is reported only for races with a clear call and a clear field mode.
+  - This uses after-race data and never enters a forecast. It is not evidence that the model is right: teams choose stops, and safety cars change them.
+- **Leakage:**
+  - The strategy table for a race must be unchanged when records with `available_at` at or after the race start are rewritten. This is an L2-style scramble test with `tests/scramble.py`.
+  - The existing L-tests stay and must pass.
+- **Expectation, stated in advance:** the model is likely biased towards one stop.
+  - The synthetic E1 check showed that tyre management biases B2 towards fewer stops (`docs/modelling_plan.md`).
+  - B2's mean degradation-slope error on 2024 was −0.013 s/lap (90 % interval −0.032 to +0.006, `reports/m5_baselines.md`): in the direction of underestimation, but not distinguishable from zero.
+  - The result is reported as it comes. The rule above does not change after results.
+- **Output:** `reports/strategy_2024.md` and `.csv`, with one row per race and these columns:
+  - race, laps, compounds, pit loss and level;
+  - best one-stop plan id, best two-stop plan id;
+  - Δ at the point fit with its 90 % interval, break-even pit loss, call;
+  - excluded-plan count, dropped samples;
+  - field mode, agreement.
+
+  The summary gives the count of each call, and the agreement share over races with a clear call and a clear field mode.
+- **Not used for M7:** the scenario grid, minimax regret, robust/fragile labels, feasibility gate, E3 placebo and Pirelli comparison described in `docs/evaluation.md`. They stay in the repository as history.
+- **Scope:** 2024 only. 2025 stays sealed per the 2025 holdout plan above.
