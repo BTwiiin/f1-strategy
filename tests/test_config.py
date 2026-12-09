@@ -144,9 +144,6 @@ def test_validate_rejects_invalid_m5_evaluation(evaluation, model, section, key,
         ("pit_loss", "min_stops_for_error", 0, "min_stops_for_error"),
         ("b1", "min_stints_per_cell", 0, "min_stints_per_cell"),
         ("b1", "min_races_per_cell", 11, "min_races_per_cell"),
-        ("race_update", "min_drivers", 0, "min_drivers"),
-        ("race_update", "min_tau2_races", 1, "min_tau2_races"),
-        ("race_update", "bootstrap_samples", 1, "bootstrap_samples"),
         ("e1", "seeds", 1, "seeds"),
         ("e1", "parameter_tolerance_sd", 0.0, "parameter_tolerance_sd"),
         ("e1", "max_mae_ratio", 0.9, "max_mae_ratio"),
@@ -157,10 +154,6 @@ def test_validate_rejects_invalid_m5_evaluation(evaluation, model, section, key,
         ("e1", "noise_sd", 0.0, "noise_sd"),
         ("pit_loss_check", "seeds", 1, "seeds"),
         ("pit_loss_check", "max_abs_bias_s", 0.0, "max_abs_bias_s"),
-        ("race_update_check", "seeds", 1, "seeds"),
-        ("race_update_check", "n_races", 20, "n_races"),
-        ("race_update_check", "race_trend_sd", 0.0, "race_trend_sd"),
-        ("race_update_check", "max_mae_ratio_shifted", 0.0, "max_mae_ratio_shifted"),
     ],
 )
 def test_validate_rejects_invalid_m5_model(evaluation, model, section, key, value, message):
@@ -170,24 +163,8 @@ def test_validate_rejects_invalid_m5_model(evaluation, model, section, key, valu
         config.validate(evaluation, bad)
 
 
-def test_m6_verdict_rule_values(evaluation):
-    """M6 pre-registration (D22, D28 in modelling_plan.md): values as decided."""
-    assert evaluation["d9"] == {
-        "first_half_rounds": [1, 12],
-        "second_half_rounds": [13, 24],
-        "sign_horizon": 10,
-        "zero_is_same_sign": False,
-    }
-    assert evaluation["diagnostics"] == {
-        "top_k": 10,
-        "robust_z_scale": 1.4826,
-        "b2_lap_error_threshold_s": 5.0,
-        "max_stint_lap": 15,
-    }
-
-
 def test_m6_model_spec_values(evaluation, model):
-    """M6 pre-registration (D30-D38 in modelling_plan.md): values as decided."""
+    """M6 pre-registration (D30-D38 in modelling_plan.md): GAM values as decided."""
     gam = model["gam"]
     assert (gam["age_constraint"], gam["lap_trend_constraint"]) == (
         "zero_at_reference_age",
@@ -198,45 +175,3 @@ def test_m6_model_spec_values(evaluation, model):
         2,
         "linear_boundary_slope",
     )
-    gbm = model["gbm"]
-    assert {k: gbm[k] for k in (
-        "target", "cv_folds", "fold_scheme", "objective", "huber_alpha_scale", "seed",
-        "deterministic", "num_threads", "min_training_rows", "min_early_stopping_races",
-    )} == {
-        "target": "cross_fitted_b2_residual", "cv_folds": 5, "fold_scheme": "contiguous_races",
-        "objective": "huber", "huber_alpha_scale": 1.345, "seed": 0, "deterministic": True,
-        "num_threads": 1, "min_training_rows": 2000, "min_early_stopping_races": 2,
-    }  # fmt: skip
-    f = model["features"]
-    assert {k: f[k] for k in (
-        "f3_gate_season", "f3_gate_bootstrap_quantile", "f3_gate_bootstrap_samples",
-        "f3_gate_seed", "f4_temperature_change_min", "f5_position_change_laps",
-    )} == {
-        "f3_gate_season": 2023, "f3_gate_bootstrap_quantile": 0.05,
-        "f3_gate_bootstrap_samples": 1000, "f3_gate_seed": 0,
-        "f4_temperature_change_min": 15, "f5_position_change_laps": 5,
-    }  # fmt: skip
-    assert model["gam_check"] == {
-        "seeds": 20, "slow_test_seeds": 3, "n_races": 41, "history_races": 20,
-        "noise_sd": 0.39, "parameter_tolerance_sd": 3.0, "max_mae_ratio_correct": 1.01,
-        "cliff_age": 10, "cliff_slope": 0.5,
-    }  # fmt: skip
-    assert model["gbm_check"] == {
-        "seeds": 10, "slow_test_seeds": 3, "n_races": 41, "history_races": 20,
-        "noise_sd": 0.39, "max_mae_ratio_null": 1.01, "n_teams": 10,
-        "team_degradation_sd": 0.02, "team_pattern_seed": 10000, "min_oracle_gain_share": 0.50,
-    }  # fmt: skip
-    assert evaluation["conformal"] == {
-        "score": "signed_error", "upper_index": "ceil", "lower_index": "floor",
-        "coverage_levels": [0.50, 0.90], "min_source_history_races": 10,
-    }  # fmt: skip
-
-
-def test_m6_gam_cliff_is_scored_and_observable(model):
-    """N5: the check's cliff lies inside the ages reached at stint laps <= max_stint_lap on a
-    new set and below every censoring age of the generator."""
-    from f1_strategy.synthetic.generator import SyntheticConfig
-
-    cliff = model["gam_check"]["cliff_age"]
-    assert cliff <= config.load("evaluation")["forecast"]["max_stint_lap"]
-    assert cliff < min(SyntheticConfig().censoring_age)

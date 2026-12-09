@@ -24,15 +24,6 @@ step = 0.01                       # provisional
 dev_resolution_step = 0.005       # dev-only
 central_scenario = 0.06           # fixed: grid point nearest fuel_gain_median
 
-[shrinkage]
-# Structure fixed at M0. Estimator and strength: docs/modelling_plan.md (D3).
-circuit_effect_target = "global"
-season_effect_target = "previous_season"
-estimator = "pooled_moments"   # provisional: pooled method-of-moments empirical Bayes
-b2_circuit_weight = 0.0        # provisional: complete pooling in B2 (D3)
-b2_season_weight = 0.0         # provisional: complete pooling in B2 (D3)
-min_pooled_edition_pairs = 10  # provisional: F2 circuit/season effects only above this
-
 # Parameters fixed in docs/modelling_plan.md (M4, M5). All provisional.
 [tyre]
 reference_age = 6              # D1
@@ -48,28 +39,6 @@ min_mu_laps = 3                # D16: below this, the driver level uses all clea
 # nearest used age on the same C-code (ties: the younger age).
 min_stints_per_cell = 10
 min_races_per_cell = 3
-
-[race_update]
-# D18: current-race update of B2 (B2 + race).
-min_drivers = 3
-min_tau2_races = 10            # per-race estimates needed for the between-race variance
-bootstrap_samples = 100        # driver-block bootstrap of the current-race fit
-bootstrap_seed = 0
-
-[race_update_check]
-# Synthetic recovery check of B2 + race (modelling_plan.md, D18), approved before the run.
-# E1 design with per-race shifts drawn N(0, sd) per race; races 1-20 history only.
-seeds = 10                    # full check (script, recorded in modelling_plan.md)
-slow_test_seeds = 3           # the slow test runs the same assertions on fewer seeds
-n_races = 41
-history_races = 20
-noise_sd = 0.39               # N4 robust residual SD (s), as E1
-race_offset_sd = 0.15         # s/lap, per C-code
-race_degradation_sd = 0.01    # s/lap per lap of tyre age, per C-code
-race_trend_sd = 0.012         # s/lap (N3: tau of g about 0.014)
-# (a) per quantity kind, over updated origins: mean |updated - race truth| < mean |history - race truth|
-max_mae_ratio_shifted = 1.00   # (b) B2 + race MAE / B2 MAE, scored races, with shifts
-max_mae_ratio_unshifted = 1.01 # (c) the same without shifts
 
 [pit_loss]
 # D14: green-flag pit loss.
@@ -112,66 +81,3 @@ lap_trend_constraint = "sum_to_zero"       # over the training laps; replaces -g
 gcv_order = "age_by_ccode_then_lap"        # per-penalty coordinate GCV, fixed order
 gcv_sweeps = 2
 extrapolation = "linear_boundary_slope"    # beyond A_max(c): continue with the boundary slope
-
-[gbm]
-num_leaves = 7                 # D8
-min_data_in_leaf = 200
-learning_rate = 0.05
-max_trees = 2000
-early_stopping_rounds = 100
-validation_race_share = 0.2    # last races of the training window
-# M6 additions (D31).
-# D21: locked at the M6-S0b commit, before any M6 result; a change follows D21's record.
-target = "cross_fitted_b2_residual"  # D8 literal; walk-forward forecast errors are not used
-cv_folds = 5                         # race folds within the training window
-fold_scheme = "contiguous_races"     # by race order; an implementation choice within D8
-objective = "huber"
-huber_alpha_scale = 1.345            # alpha = this x robust SD of the targets (D4's k)
-seed = 0
-deterministic = true
-num_threads = 1
-min_training_rows = 2000             # below this, or below the next value, the GBM equals B2 (counted)
-min_early_stopping_races = 2
-
-[features]
-long_run_band = 0.03           # F6 practice long runs: laps within 3% of the stint median
-long_run_min_laps = 6
-# M6 additions (D33, D35).
-# D21: locked at the M6-S0b commit, before any M6 result; a change follows D21's record.
-f3_gate_season = 2023               # tau2_team estimated on 2023 only
-f3_gate_bootstrap_quantile = 0.05    # F3 tested iff this race-bootstrap quantile of tau2_team > 0
-f3_gate_bootstrap_samples = 1000     # as [metrics] bootstrap_samples
-f3_gate_seed = 0
-f4_temperature_change_min = 15       # F4: change against the last record at or before t0 - 15 min
-f5_position_change_laps = 5          # F5: position change over the 5 laps before t0
-
-[gam_check]
-# Synthetic check of the GAM (modelling_plan.md, D30), run once and recorded before any real
-# GAM fit. E1 design and generator defaults; no value is derived from real 2024 errors.
-# D21: locked at the M6-S0b commit, before any M6 result; a change follows D21's record.
-seeds = 20                     # as E1: the same seed-replication criterion
-slow_test_seeds = 3
-n_races = 41                   # as E1: races 1-20 history only, 21-41 scored
-history_races = 20
-noise_sd = 0.39                # as E1 (N4 robust residual SD)
-parameter_tolerance_sd = 3.0   # (a) g_GAM and the age effect at every supported age within this many seed-replication SDs of the truth; seed-mean bias <= this / sqrt(seeds) (E1 rule)
-max_mae_ratio_correct = 1.01   # (a) declared value. GAM / B2 MAE, linear truth: the GAM nests B2 (a line is in the penalty null space), so only smoothing variance remains; same no-signal allowance as race_update_check
-cliff_age = 10                 # (b) per C-code: new sets reach ages 10-15 at stint laps <= 15 (6 scored ages beyond the cliff), below every censoring age (25, 32, 40), so history observes it
-cliff_slope = 0.5              # (b) s/lap per lap beyond the cliff: generator default (SyntheticConfig.cliff_slope); an implementation check, so the signal is clearly detectable
-# (b) criteria are strict inequalities without tolerance: GAM MAE < B2 MAE on the scored races,
-# and the GAM's mean |age effect - truth| at ages >= cliff_age < B2's.
-
-[gbm_check]
-# Synthetic check of the GBM (modelling_plan.md, D31-D32), run once and recorded before any real
-# GBM fit. E1 design; no value is derived from real 2024 errors.
-# D21: locked at the M6-S0b commit, before any M6 result; a change follows D21's record.
-seeds = 10                     # as race_update_check: each seed refits B2 per window and fold
-slow_test_seeds = 3
-n_races = 41
-history_races = 20
-noise_sd = 0.39                # as E1
-max_mae_ratio_null = 1.01      # (a) declared value. GBM / B2 MAE with no residual structure: the GBM can only fit noise; same no-signal allowance as race_update_check
-n_teams = 10                   # (b) generator extension: two drivers per team (20 drivers)
-team_degradation_sd = 0.02     # (b) per-team, per-C-code slope shift SD, s/lap per lap of tyre age; one fixed pattern: oracle gain 0.028 s = 13.1 seed SDs (generator only; >= 5 required, 0.01 gives 6.9)
-team_pattern_seed = 10000      # (b) the pattern is drawn once from this seed and shared by all check seeds; the check reports its realised SD
-min_oracle_gain_share = 0.50   # (b) declared value. (B2 MAE - GBM MAE) / (B2 MAE - oracle MAE), oracle = B2 plus the true team shift (modelling_plan.md, D31)

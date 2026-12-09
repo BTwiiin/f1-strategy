@@ -11,11 +11,16 @@ import pytest
 from f1_strategy import config
 from f1_strategy.forecast import b2
 from f1_strategy.forecast.b2 import B2, B2Config
-from f1_strategy.m6_locks import M5_RERUN, REPO
 from f1_strategy.synthetic import adapter
 from f1_strategy.synthetic.generator import SyntheticConfig, generate_laps
 
 CFG = B2Config.from_config()
+REPO = config.CONFIG_DIR.parent
+M5_RERUN = "94f896a"  # the commit of the latest M5 rerun (the tyre-passage erratum)
+# The per-race shifts of the former B2 + race recovery check ([race_update_check], removed after
+# e2195bb) under which the M5 b2.py raised.
+RACE_SHIFTS = {"race_offset_sd": 0.15, "race_degradation_sd": 0.01, "race_trend_sd": 0.012}
+N_RACES = 41
 
 
 def _old_b2() -> types.ModuleType:
@@ -102,13 +107,11 @@ def test_converged_fits_are_byte_identical_to_the_m5_code():
 
 
 def test_generator_case_that_raised_now_returns_a_fit():
-    # Seed scan 0-49 at 0.1 s noise with the race_update_check shifts: seed 0, races 4-7, was
-    # the first case where the M5 b2.py raised (no fit) in fit_history.
-    ru = config.load("model")["race_update_check"]
-    shifts = {k: ru[k] for k in ("race_offset_sd", "race_degradation_sd", "race_trend_sd")}
-    arrays = _arrays(_history(seed=0, noise=0.1, n_races=ru["n_races"], race=4, **shifts))
+    # Seed scan 0-49 at 0.1 s noise with RACE_SHIFTS: seed 0, races 4-7, was the first case
+    # where the M5 b2.py raised (no fit) in fit_history.
+    arrays = _arrays(_history(seed=0, noise=0.1, n_races=N_RACES, race=4, **RACE_SHIFTS))
     with pytest.raises(RuntimeError, match="did not converge in 100 iterations"):
         _old_b2().fit_history(*arrays, CFG.reference_age, CFG.huber_k)
-    fit = B2(CFG).fit(_history(seed=0, noise=0.1, n_races=ru["n_races"], race=4, **shifts))
+    fit = B2(CFG).fit(_history(seed=0, noise=0.1, n_races=N_RACES, race=4, **RACE_SHIFTS))
     assert fit is not None and fit.iterations > b2.MAX_ITER
     assert np.isfinite([fit.g, fit.scale, *fit.d.values(), *fit.delta.values()]).all()

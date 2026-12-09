@@ -26,13 +26,13 @@ def _changed(tmp_path, monkeypatch, new: dict[str, str], diff: list[str]) -> lis
     return baseline_run._changed_since("base")
 
 
-def test_m6_sections_and_lock_file_are_allowed(tmp_path, monkeypatch):
+def test_m6_sections_are_allowed(tmp_path, monkeypatch):
     new = {
         "config/model.toml": OLD["config/model.toml"] + "[gbm_check]\nseeds = 10\n",
         "config/evaluation.toml": OLD["config/evaluation.toml"].replace("0.01", "0.02")
         + "[conformal]\nscore = 'abs'\n",
     }
-    diff = [*new, "config/m6_locks.toml"]
+    diff = list(new)
     assert _changed(tmp_path, monkeypatch, new, diff) == []
 
 

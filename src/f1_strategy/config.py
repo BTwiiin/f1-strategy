@@ -135,10 +135,6 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
         "b1.min_races_per_cell",
         "cannot exceed min_stints_per_cell",
     )
-    ru = model["race_update"]
-    _positive_int(ru, "race_update", "min_drivers")
-    _positive_int(ru, "race_update", "min_tau2_races", minimum=2)
-    _positive_int(ru, "race_update", "bootstrap_samples", minimum=2)
     e1 = model["e1"]
     _positive_int(e1, "e1", "seeds", minimum=2)
     _check(e1["parameter_tolerance_sd"] > 0, "e1.parameter_tolerance_sd", "must be positive")
@@ -154,13 +150,3 @@ def _validate_m5(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     _positive_int(pc, "pit_loss_check", "n_races", minimum=pc["history_races"] + 1)
     for key in ("noise_sd", "exact_tolerance_s", "max_abs_bias_s"):
         _check(pc[key] > 0, f"pit_loss_check.{key}", "must be positive")
-    rc = model["race_update_check"]
-    _positive_int(rc, "race_update_check", "seeds", minimum=2)
-    _positive_int(rc, "race_update_check", "slow_test_seeds")
-    _positive_int(rc, "race_update_check", "history_races")
-    _positive_int(rc, "race_update_check", "n_races", minimum=rc["history_races"] + 1)
-    _check(rc["noise_sd"] > 0, "race_update_check.noise_sd", "must be positive")
-    for key in ("race_offset_sd", "race_degradation_sd", "race_trend_sd"):
-        _check(rc[key] > 0, f"race_update_check.{key}", "must be positive")
-    for key in ("max_mae_ratio_shifted", "max_mae_ratio_unshifted"):
-        _check(rc[key] > 0, f"race_update_check.{key}", "must be positive")

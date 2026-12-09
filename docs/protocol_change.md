@@ -21,6 +21,8 @@ Both checks tested whether a model recovers effects we built into the generator,
 
 Synthetic gates, stage records, lock files and D-number paperwork. Existing code, reports and documents stay as they are; new code does not go through them.
 
+After the 2024 strategy comparison, unused code, tests and config were removed: the M6 machinery, the synthetic gate checks, B2 + race, and the GBM with its features. The last commit containing them is e2195bb.
+
 ## Comparison rule (written before any real GAM or GBM result)
 
 - **Data:** 2024, with the same walk-forward origins and common scored set as M5 (598 origins, 7,355 target laps). Every model forecasts every row.
