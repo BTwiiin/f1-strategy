@@ -1,0 +1,11 @@
+# 2025 Monaco Grand Prix: at least three sets of tyres in the race; in a dry race at least two
+# different dry specifications (the season default). Each plan stint is one set, so three sets
+# are encoded as at least two pit stops. Sources: FIA, "First World Motor Sport Council of 2025
+# heralds the start of Vision 2030 and announces strategic overhaul for iconic Monaco GP",
+# https://www.fia.com/news/first-world-motor-sport-council-2025-heralds-start-vision-2030-and-announces-strategic-overhaul
+# Pirelli, "Two pit stops mandatory in Monaco" (20 May 2025; names Art. 30.5 m) of the
+# modified 2025 Sporting Regulations, whose text was not checked here),
+# https://press.pirelli.com/two-pit-stops-mandatory-in-monaco/
+
+[tyre_rules]
+min_pit_stops = 2

@@ -674,9 +674,12 @@ def test_rebuild_is_deterministic(race, references, tmp_path):
 
 def test_committed_references_cover_dev_races():
     refs = load_references()
-    assert len(refs) == 46 and {r["season"] for r in refs} == {2023, 2024}
-    qatar = next(r for r in refs if (r["season"], r["meeting_key"]) == (2023, 1221))
-    assert qatar["max_set_age_laps"] == 18
+    n = {s: sum(r["season"] == s for r in refs) for s in (2023, 2024, 2025)}
+    assert n == {2023: 22, 2024: 24, 2025: 24} and len(refs) == 70
+    rules = {(r["season"], r["meeting_key"]): r for r in refs}
+    assert rules[(2023, 1221)]["max_set_age_laps"] == 18
+    assert rules[(2025, 1261)]["min_pit_stops"] == 2  # Monaco
+    assert rules[(2025, 1275)]["max_set_age_laps"] == 25  # Qatar
 
 
 @pytest.mark.parametrize(

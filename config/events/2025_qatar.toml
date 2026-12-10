@@ -1,0 +1,11 @@
+# 2025 Qatar Grand Prix: maximum 25 laps per set, counted across all track sessions of the
+# weekend (including laps under SC/VSC; laps to the grid, formation laps and laps after the
+# chequered flag excluded). Decided by Pirelli in agreement with the FIA and Formula 1.
+# Sources: Formula 1, "What tyres will the teams and drivers have for the 2025 Qatar Grand
+# Prix?" (26 Nov 2025),
+# https://www.formula1.com/en/latest/article/what-tyres-will-the-teams-and-drivers-have-for-the-2025-qatar-grand-prix.5uM7XCc74nzDcQgtnJivy9
+# Pirelli, "Another desert, this time in Doha" (26 Nov 2025),
+# https://press.pirelli.com/another-desert-this-time-in-doha/
+
+[tyre_rules]
+max_set_age_laps = 25
