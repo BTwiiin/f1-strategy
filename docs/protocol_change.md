@@ -35,8 +35,10 @@ After the 2024 strategy comparison, unused code, tests and config were removed: 
 - **When:** 2025 is opened once, after the strategy work (M7) is done.
 - **Primary:** B2 on 2025, with B0 and B1 for context, using the same walk-forward and metrics as on 2024.
 - **Secondary, declared now:** GAM against B2 on 2025, with the same rule as on 2024. The GAM beats B2 if its paired MAE difference at h = 10 has a 90 % interval entirely below 0.
+- **Strategy, declared now:** the 2024 strategy comparison is run once on 2025 with the same rule, the same pit-loss margins (0.78 s circuit, 3.16 s global, from 2024 S10) and the same field check.
+- **Pit loss, declared now:** the error of the D14 estimate on 2025, defined as in `reports/m5_baselines.md` S10, descriptive only.
 - **Not carried:** the GBM is not run on 2025.
-- **No additions:** no other model or rule is added after 2025 is opened.
+- **No additions:** this applies to everything above. No other model, rule or analysis is added after 2025 is opened.
 
 ## Strategy comparison on 2024 (written before any result)
 
