@@ -13,9 +13,9 @@ from f1_strategy.forecast import strategy as st
 from f1_strategy.forecast.b2 import B2Fit
 from f1_strategy.forecast.harness import History
 from f1_strategy.forecast.information import AsOf
+from f1_strategy.season_strategy import field_columns, summary
 from f1_strategy.simulation.plans import EventRules, Plan
 from f1_strategy.simulation.simulator import relative_times
-from f1_strategy.strategy_2024 import field_columns, summary
 
 REF = 3
 DELTA = {"C1": 0.0, "C2": -0.6}

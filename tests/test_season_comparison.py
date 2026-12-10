@@ -1,6 +1,6 @@
-"""2024 model comparison (docs/protocol_change.md): L2 on a real cut for the GAM (forecasts of
-origins with t0 <= cut unchanged when every record known from the cut on is rewritten). No
-target is read."""
+"""Season model comparison (season_comparison, docs/protocol_change.md): L2 on a real cut for
+the GAM (forecasts of origins with t0 <= cut unchanged when every record known from the cut on
+is rewritten). No target is read."""
 
 from datetime import datetime
 
