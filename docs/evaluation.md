@@ -1,5 +1,7 @@
 # Evaluation contract
 
+Superseded by [`protocol_change.md`](protocol_change.md): the decision rule and feasibility gate, E2–E4, and the leakage-table rows whose tests were removed in 6f970d5 (L6, L12, L14, L14b).
+
 This document defines how the project is evaluated and how decision outputs are computed.
 - Prediction tasks: [`forecasting.md`](forecasting.md).
 - Scope and conventions: [`scope.md`](scope.md).

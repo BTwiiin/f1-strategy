@@ -46,27 +46,11 @@ def validate(evaluation: dict[str, Any], model: dict[str, Any]) -> None:
     ct = model["common_trend"]
     if not ct["fuel_gain_min"] <= ct["fuel_gain_median"] <= ct["fuel_gain_max"]:
         raise ValueError("fuel_gain_median must lie within the fuel bounds")
-    grid = common_trend_grid(ct)
-    nearest = min(grid, key=lambda g: abs(g - ct["fuel_gain_median"]))
-    if not math.isclose(ct["central_scenario"], nearest, abs_tol=_EPS):
-        raise ValueError(f"central_scenario must be the grid point nearest the median ({nearest})")
-    common_trend_grid(ct, ct["dev_resolution_step"])
+    common_trend_grid(ct)
 
-    for section in ("decision_rule", "feasibility_gate"):
-        q = evaluation[section]["regret_quantile"]
-        if not 0 < q < 1:
-            raise ValueError(f"{section}.regret_quantile must be in (0, 1)")
-    gate = evaluation["feasibility_gate"]
-    for key in ("min_decision_useful_share", "eligibility_min_green_flag_lap_share"):
-        if not 0 < gate[key] <= 1:
-            raise ValueError(f"feasibility_gate.{key} must be in (0, 1]")
-    for key in (
-        "support_min_stints_per_age",
-        "support_min_races_per_age",
-        "support_min_circuit_races",
-    ):
-        if not (isinstance(gate[key], int) and gate[key] >= 1):
-            raise ValueError(f"feasibility_gate.{key} must be a positive integer")
+    share = evaluation["feasibility_gate"]["eligibility_min_green_flag_lap_share"]
+    if not 0 < share <= 1:
+        raise ValueError("feasibility_gate.eligibility_min_green_flag_lap_share must be in (0, 1]")
     _validate_m5(evaluation, model)
 
 

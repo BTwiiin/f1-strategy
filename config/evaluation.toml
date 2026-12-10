@@ -12,24 +12,16 @@ holdout_seasons = [2025]      # fixed: evaluated once with the frozen procedure
 
 [walk_forward]
 window = "expanding"              # fixed
-prediction_cutoff = "race_start"  # fixed: pre-race checkpoint (T2, strategy outputs)
 
 [forecast]
 # Forecasting tasks. Normative definitions: docs/forecasting.md.
 origin = "out_lap_start"          # fixed: T1 origin t0 = date_start of the out-lap of stint k >= 2
-min_origin_stint = 2              # fixed
 horizons = [5, 10, 15]            # fixed: scored horizons, in stint laps
 max_stint_lap = 15                # fixed: last forecast target, in stint laps
 min_clean_laps_before_origin = 3  # provisional
 
 [ablation]
-# Cumulative order of feature groups (docs/forecasting.md). Keep rule: modelling_plan.md (D9).
-group_order = ["F1_tyre", "F2_context", "F3_team_driver", "F4_weather", "F5_traffic", "F6_same_weekend"]  # fixed
-primary_horizon = 10              # provisional
-min_gain_s = 0.01                 # provisional: practical floor of the MAE gain
-min_gain_share_of_gap = 0.10      # provisional: share of (B2 MAE - noise floor)
-noise_floor_s = 0.43              # provisional: in-sample T1 floor at h = 10 (N4)
-min_race_share_same_sign = 0.60   # provisional
+# Interval level and the M5 non-inferiority re-check (D19); read by forecast/metrics.py.
 ci_level = 0.90                   # provisional: race-cluster bootstrap interval
 noninferiority_margin_s = 0.01    # provisional: Delta_NI at the other horizons
 noninferiority_power = 0.80       # provisional (D19): Delta_NI powered if (z(1 - (1 - ci_level) / 2) + z(power)) * SD <= margin
@@ -48,16 +40,8 @@ bootstrap_seed = 0                # provisional
 [intervals]
 # Interval method: modelling_plan.md (D5). Coverage is an empirical calibration objective.
 method = "split_conformal"        # provisional
-calibration_races = 10            # provisional: trailing races of out-of-sample origins
-min_calibration_races = 5         # provisional
 quantiles = [0.05, 0.25, 0.75, 0.95]  # provisional: pinball loss
 parameter_bootstrap_samples = 200     # provisional: race-cluster bootstrap for strategy inputs
-
-[t2]
-# T2 normalisation: modelling_plan.md (D6).
-anchor_laps = 3                   # provisional: first clean laps at or after both minima
-anchor_min_stint_lap = 6          # provisional: = reference tyre age (D1)
-anchor_min_race_lap = 6           # provisional: = first training race lap (D2)
 
 [clean_laps]
 # Lap classification thresholds. Rules: docs/evaluation.md (Lap classification).
@@ -68,27 +52,10 @@ outlier_window_s = 600            # provisional: rolling reference window
 outlier_min_reference_laps = 20   # provisional: below this, no outlier test
 
 [eligibility]
-# Strategy-level scoring (E2-E4). Structural rules are defined in docs/evaluation.md.
+# Race eligibility. Structural rules are defined in docs/evaluation.md.
 min_green_flag_lap_share = 0.80                  # provisional
-green_flag_lap_share_sensitivity = [0.70, 0.90]  # dev-only
-pit_loss_window = ["in_lap", "out_lap"]          # fixed
-e3_min_drivers_per_plan_class = 3                # provisional (K)
-
-[decision_rule]
-comparison_set = "supported"   # fixed: regret is measured against supported legal plans
-regret_quantile = 0.90         # fixed
-tau_s = 5.0                    # provisional: 90th-percentile regret limit for "robust"
-robust_min_grid_share = 0.80   # provisional: share of grid points where the headline plan has minimum expected regret
 
 [feasibility_gate]
-# Fixed at M0. Not adjusted afterwards, including when decision_rule.tau_s or the
-# provisional [eligibility] or model.toml [support] values change.
+# Fixed at M0. The gate denominator of race_eligibility; the rest of the gate is superseded
+# by docs/protocol_change.md.
 eligibility_min_green_flag_lap_share = 0.80                  # fixed: gate denominator, independent of eligibility.*
-support_min_stints_per_age = 10                              # fixed: gate S, independent of model.toml support.*
-support_min_races_per_age = 3                                # fixed: gate R
-support_min_circuit_races = 1                                # fixed: gate R_c
-scenario = "central"                                         # fixed: common_trend.central_scenario in model.toml
-regret_quantile = 0.90                                       # fixed
-tau_gate_s = 5.0                                             # fixed
-min_decision_useful_share = 0.50                             # fixed
-required_supported_plan_classes = ["one_stop", "two_stop"]   # fixed

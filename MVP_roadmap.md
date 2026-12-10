@@ -116,48 +116,33 @@ This is the mathematical baseline. The generator is reused for E1 in M5–M6.
   - Met by L1–L11, all implemented ([`docs/evaluation.md`](docs/evaluation.md), leakage tests table).
   - Every origin-table column (L1), every rung (L2, L6) and the pit-loss estimate (L10) are covered. M5 builds no feature group as a model; the F1 inputs are origin-table columns.
 
-### M6. Model comparison, ablation and uncertainty
+### M6. Model comparison (done)
+
+Run under the simplified protocol in [`docs/protocol_change.md`](docs/protocol_change.md) after the pre-registered synthetic gates stopped the GAM and the GBM.
+
+**Deliverables:** GAM and GBM against B2 on the 2024 walk-forward, with the comparison rule written before any result.
+
+**Result:** no model beats B2, so B2 stays ([`reports/model_comparison_2024.md`](reports/model_comparison_2024.md)).
+
+### M7. Strategy on 2024 and code freeze
 
 **Deliverables:**
-- GAM.
-- GBM on B2 residuals, with the fallback.
-- Feature-group ablation.
-- Calibrated intervals by horizon.
-- T2.
-- Leave-one-circuit-out.
+- One-stop against two-stop comparison for each dry 2024 race, with B2 and the pit-loss estimate (done: [`reports/strategy_2024.md`](reports/strategy_2024.md)).
+- Removal of unused code, then a code freeze tag.
 
-**Acceptance:**
-- Every retained model and feature group satisfies the rules in `modelling_plan.md`.
-- Failure cases are analysed, not only averages.
-
-### M7. Strategy integration, development evaluation and freeze
-
-**Deliverables:**
-- **Strategy inputs:** the retained models feed `ParameterSet`, with an optional race-lap axis.
-- **Monte Carlo and decision outputs**, with pace model and trend-grid refits as dimensions.
-- **Feasibility gate.**
-- **E2–E4.**
-- **Final provisional values.**
-
-**Acceptance:**
-- Results are reported separately as predictive, model-implied and verifiable outcomes.
-- The freeze tag exists before 2025 is read.
+**Acceptance:** the freeze tag exists before 2025 is read.
 
 ### M8. Holdout
 
-**Deliverables:**
-- One walk-forward run on 2025 from the frozen commit, including the static benchmark.
-- Same-race reference runs.
-- The Pirelli comparison.
+**Deliverables:** one run on 2025 from the frozen commit, exactly as declared in [`docs/protocol_change.md`](docs/protocol_change.md), "2025 holdout plan". There is no Pirelli comparison, no static benchmark and no same-race reference run.
 
-**Acceptance:**
-- Results are reported once, with baselines, coverage, early- and late-season breakdowns, and per-race detail.
+**Acceptance:** results are reported once, as they come.
 
-### M9. CLI and report
+### M9. Command-line tool and report
 
 **Deliverables:**
-- Commands `ingest`, `build`, `fit`, `forecast`, `simulate` and `evaluate`.
-- One reproducible report for a 2025 race.
+- A command-line tool for the pipeline, forecasts and the strategy comparison.
+- One reproducible report for a single race.
 
 **Acceptance:** a clean checkout reproduces the report from the raw cache.
 
