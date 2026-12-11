@@ -142,11 +142,13 @@ Run under the simplified protocol in [`docs/protocol_change.md`](docs/protocol_c
 
 **Acceptance:** results are reported once, as they come.
 
-### M9. Command-line tool and report
+### M9. Command-line tool and report (done)
 
 **Deliverables:**
 - A command-line tool for the pipeline, forecasts and the strategy comparison.
 - One reproducible report for a single race.
+
+**Result:** `f1-strategy season` and `f1-strategy race`; [`reports/race_9617.md`](reports/race_9617.md) reproduced byte for byte from a fresh clone and the dev raw cache.
 
 **Acceptance:** a clean checkout reproduces the report from the raw cache.
 

@@ -78,7 +78,7 @@ The first was found after the forecast results were in, the second while inspect
 
 ## What is next
 
-- **Tooling (M9 in [`MVP_roadmap.md`](MVP_roadmap.md)):** a command-line tool and one reproducible race report.
+- The core milestones M1–M9 are done. What remains are the optional extensions listed in [`MVP_roadmap.md`](MVP_roadmap.md#extensions).
 
 **Limitations:**
 - Only dry races are covered, and only one car's plan is chosen. The simulator does not model rivals, overtaking or safety-car strategy.
