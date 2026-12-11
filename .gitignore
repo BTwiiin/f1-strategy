@@ -28,6 +28,12 @@ reports/*
 !reports/model_comparison_2024.csv
 !reports/strategy_2024.md
 !reports/strategy_2024.csv
+!reports/model_comparison_2025.md
+!reports/model_comparison_2025.csv
+!reports/strategy_2025.md
+!reports/strategy_2025.csv
+!reports/pit_loss_2025.md
+!reports/pit_loss_2025.csv
 !reports/m6_models/
 reports/m6_models/*
 !reports/m6_models/*.json
