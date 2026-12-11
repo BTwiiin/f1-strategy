@@ -45,7 +45,9 @@ def test_roles():
 
 
 def test_holdout_access_needs_the_freeze_tag(monkeypatch, tmp_path):
-    """Checked before any database is opened; the tag does not exist yet."""
+    """Checked before any database is opened. The repository is an empty directory, so the
+    result does not depend on the real repository's tag or tree state."""
+    monkeypatch.setattr(runtime, "REPO", tmp_path)  # not a git repository: no freeze tag
     monkeypatch.setattr(runtime, "DB_DIR", tmp_path)  # nothing to open there either
     with pytest.raises(AccessError):
         runtime.access(2025)
