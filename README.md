@@ -4,6 +4,18 @@
 
 This project forecasts how fast a Formula 1 driver will lap on a new set of tyres over the next laps of a dry race. It then uses those forecasts to compare a one-stop race with a two-stop race for a single car.
 
+## Results in brief
+
+- **Pace forecast:** B2 (a structural model; the forecast is made before the stint starts) misses by 0.60 s on average over the first 10 laps on the untouched 2025 holdout (0.66 s on 2024), about half the naive baseline B0 (1.31 / 1.40 s).
+- **More complex models:** a GAM and gradient boosting with traffic, temperature, tyre-set and same-weekend features did not beat B2 under the pre-declared rule, on 2024 or 2025.
+- **Pit loss:** the same-circuit median misses by 0.73 s (2025) / 0.78 s (2024), about half the naive error (1.49 / 1.54 s).
+- **Strategy (model-implied, not causal):** the model leans to one stop, as stated in advance. It agrees with the field's most common stop count in 10 of 14 races in 2025 and 5 of 12 in 2024. The simulator has no safety car, track position or rivals.
+- **Details:** [Results (2024 development)](#results-2024-development) and [Results (2025 holdout)](#results-2025-holdout).
+
+![B2 forecasts against actual laps for three stints of the 2024 United States GP](reports/race_9617.png)
+
+*B2 forecasts (line) against actual laps (points), United States GP 2024 (session 9617). Stints chosen by a fixed rule: among stints with at least 10 target laps, the lowest, median and highest B2 MAE at stint laps ≤ 10 (ties: lowest driver number). From [`reports/race_9617.csv`](reports/race_9617.csv).*
+
 ## Data
 
 - **Source:** public timing data from [OpenF1](https://openf1.org) for the 2023–2025 seasons, stored in DuckDB.
@@ -18,11 +30,11 @@ A forecast starts when a driver leaves the pits on a new set of tyres. It covers
 - **B0** repeats the average of the driver's last three clean laps.
 - **B1** adjusts B0 with historical averages for the tyre compound and tyre age.
 - **B2** is a structural model: a pace level for each driver in each race, plus terms for the compound, tyre wear and a shared pace trend over the race (for example, from fuel burning off).
-- **GAM** (a regression with smooth curves) and **GBM** (gradient-boosted trees with LightGBM that correct B2's errors) come next.
+- **GAM** (a regression with smooth curves) and **GBM** (gradient-boosted trees with LightGBM that correct B2's errors) were tested and did not beat B2. The GBM code was removed afterwards; its results stay in [`reports/model_comparison_2024.md`](reports/model_comparison_2024.md).
 
 Testing is walk-forward: each 2024 race is forecast using only what was known at that point.
 
-## Results so far
+## Results (2024 development)
 
 All numbers are for 2024, on one shared set of 7355 laps from 598 forecast points (stints) in 21 dry races. MAE (mean absolute error) is the average gap between the forecast and the real lap time, in seconds, over the first 10 laps of each stint. The difference is the model's MAE minus B2's, so a negative value means the model is more accurate than B2. Its 90 % interval comes from resampling whole races.
 
@@ -115,6 +127,7 @@ uv run f1-strategy ingest --role dev                      # cache OpenF1 respons
 uv run f1-strategy build --role dev                       # rebuild data/dev.duckdb from the raw cache
 uv run f1-strategy season --season 2024 [--out DIR]       # model comparison, strategy, pit loss
 uv run f1-strategy race --session-key 9617 [--out DIR]    # one development race: reports/race_9617.*
+uv run python scripts/plot_race.py                        # README figure from reports/race_9617.csv
 ```
 
 Manual reproducibility check of the race report (development data only, never `data/raw/holdout`):
