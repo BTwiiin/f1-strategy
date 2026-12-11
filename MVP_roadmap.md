@@ -132,9 +132,11 @@ Run under the simplified protocol in [`docs/protocol_change.md`](docs/protocol_c
 
 **Acceptance:** the freeze tag exists before 2025 is read.
 
-### M8. Holdout
+### M8. Holdout (done)
 
 **Deliverables:** one run on 2025 from the frozen commit, exactly as declared in [`docs/protocol_change.md`](docs/protocol_change.md), "2025 holdout plan". There is no Pirelli comparison, no static benchmark and no same-race reference run.
+
+**Result:** [README, "Results (2025 holdout)"](README.md#results-2025-holdout).
 
 **Acceptance:** results are reported once, as they come.
 

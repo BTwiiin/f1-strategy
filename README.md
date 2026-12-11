@@ -55,6 +55,14 @@ All numbers are for 2024, on one shared set of 7355 laps from 598 forecast point
 - **Monaco (9523):** this is the other disagreement. It counts only because tyre changes under the lap-1 red flag are not recorded as stops, so its field mode reads 0; without Monaco the agreement is 5 of 11. Monaco's own two-stop call also ignores track position, which the simulator does not model.
 - **Support limit:** in 7 races a best plan ends a C5 stint at the largest C5 tyre age seen in the history. There, that limit, not the model, shapes the plan.
 
+## Results (2025 holdout)
+
+The 2025 holdout was opened once, from the freeze tag `freeze-m7` (d829c47); any later evaluation on 2025 is no longer a holdout result.
+
+- **Model comparison** ([`reports/model_comparison_2025.md`](reports/model_comparison_2025.md)): one shared set of 6,967 laps from 567 forecast points in 21 dry races. MAE over the first 10 laps: B0 1.3068 s, B1 1.2492 s, B2 0.6004 s, GAM 0.5939 s. GAM − B2 = −0.0065 s (−0.0254 to +0.0123), so B2 stays by the rule; in 2024 the GAM gap was −0.0244 s (−0.0503 to +0.0015). All models had a lower MAE than in 2024.
+- **Strategy** ([`reports/strategy_2025.md`](reports/strategy_2025.md)): 15 races one stop, 0 two stops, 4 too close, 2 no comparison. The two without a comparison are Monaco (9979), where the rules require at least two stops, and Qatar (9850), where the 25-lap cap per tyre set leaves no one-stop plan. The model agrees with the field's most common stop count in 10 of 14 races (0.71); in 2024 it was 5 of 12. The model again leans to one stop, as stated in advance; the four disagreements are races where the field's most common stop count was 2 or 3. As in 2024, the comparison is model-implied and the field check is confounded.
+- **Pit loss** (descriptive, [`reports/pit_loss_2025.md`](reports/pit_loss_2025.md)): the same-circuit estimate misses by 0.73 s on average over 19 races (2024: 0.78 s over 15), against 1.49 s for the naive estimate. The largest error is Singapore (9896), +5.94 s: the estimate is the 2024 median, 29.67 s, against 23.72 s for the race's own stops. The cause was not checked in the data.
+
 ## How the results are kept honest
 
 - **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
