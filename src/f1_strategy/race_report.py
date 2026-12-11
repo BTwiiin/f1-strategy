@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from f1_strategy import config, runtime, season_pit_loss, season_strategy
+from f1_strategy.data import sql as sqlfiles
 from f1_strategy.data.access import Access
 from f1_strategy.forecast import harness, origins, scoring, support
 from f1_strategy.forecast.b2 import B2
@@ -43,11 +44,8 @@ def race_info(session_key: int) -> dict:
     else (a holdout race is not in that database)."""
     acc = _dev()
     try:
-        rows = acc.con.execute(
-            "SELECT s.year, s.circuit_short_name, r.meeting_name, r.race_laps, r.event_rules "
-            "FROM stg_sessions s JOIN ref_event_rules r USING (meeting_key) "
-            "WHERE s.session_key = ? AND s.session_name = 'Race'", [session_key],
-        ).fetchall()  # fmt: skip
+        rel = acc.con.sql(sqlfiles.load("race_info"), params={"session_key": session_key})
+        rows = rel.fetchall()
     finally:
         acc.close()
     if not rows:

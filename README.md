@@ -123,7 +123,9 @@ Manual reproducibility check of the race report (development data only, never `d
 git clone <repo> /tmp/f1-check && cd /tmp/f1-check
 cp -R <original>/data/raw/dev data/raw/dev    # the raw cache
 uv sync --locked
-uv run f1-strategy build --role dev           # compare the printed table digests with the original build
+uv run f1-strategy build --role dev           # prints table digests (see below)
 uv run f1-strategy race --session-key 9617 --out /tmp/f1-out
 cmp /tmp/f1-out/race_9617.md reports/race_9617.md && cmp /tmp/f1-out/race_9617.csv reports/race_9617.csv
 ```
+
+Compare the digests of the derived tables only (all but `raw_*`) with those of the original build: the `raw_*` tables store each file's absolute path, so their digests always differ between clones.
