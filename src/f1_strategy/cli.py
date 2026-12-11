@@ -1,8 +1,9 @@
-"""Command-line entry point: ``ingest`` and ``build`` (M2)."""
+"""Command-line entry point: ``ingest`` and ``build`` (M2), ``season`` and ``race`` (M9)."""
 
 import argparse
+from pathlib import Path
 
-from f1_strategy import config
+from f1_strategy import config, race_report, runtime, season_run
 from f1_strategy.data import build as build_mod
 from f1_strategy.data import quality
 from f1_strategy.data.ingest import ingest
@@ -70,6 +71,19 @@ def cmd_build(args: argparse.Namespace) -> None:
             raise SystemExit(f"data checks failed: {failed}")
 
 
+def cmd_season(args: argparse.Namespace) -> None:
+    season_run.main(["--season", str(args.season)]
+                    + ([] if args.out is None else ["--out", str(args.out)]))  # fmt: skip
+
+
+def cmd_race(args: argparse.Namespace) -> None:
+    out = runtime.REPORTS if args.out is None else args.out
+    rep = race_report.run(args.session_key)
+    out.mkdir(parents=True, exist_ok=True)
+    race_report.write(rep, out)
+    print(f"wrote {out / f'race_{args.session_key}.md'} and .csv")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="f1-strategy")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -81,5 +95,13 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("build", help="rebuild the role's DuckDB from the raw cache (offline)")
     p.add_argument("--role", choices=["dev", "holdout"], required=True)
     p.set_defaults(func=cmd_build)
+    p = sub.add_parser("season", help="model comparison, strategy and pit loss of one season")
+    p.add_argument("--season", type=int, required=True)
+    p.add_argument("--out", type=Path, help="output directory (default: reports/)")
+    p.set_defaults(func=cmd_season)
+    p = sub.add_parser("race", help="report of one development race")
+    p.add_argument("--session-key", type=int, required=True)
+    p.add_argument("--out", type=Path, help="output directory (default: reports/)")
+    p.set_defaults(func=cmd_race)
     args = parser.parse_args(argv)
     args.func(args)

@@ -34,6 +34,8 @@ reports/*
 !reports/strategy_2025.csv
 !reports/pit_loss_2025.md
 !reports/pit_loss_2025.csv
+!reports/race_9617.md
+!reports/race_9617.csv
 !reports/m6_models/
 reports/m6_models/*
 !reports/m6_models/*.json

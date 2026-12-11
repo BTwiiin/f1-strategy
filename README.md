@@ -107,3 +107,23 @@ uv run pytest -m slow  # slow acceptance tests, skipped by default
 uv run ruff check .    # lint
 uv run f1-strategy     # CLI entry point
 ```
+
+The CLI (`uv run f1-strategy <command> --help`):
+
+```bash
+uv run f1-strategy ingest --role dev                      # cache OpenF1 responses in data/raw/dev
+uv run f1-strategy build --role dev                       # rebuild data/dev.duckdb from the raw cache
+uv run f1-strategy season --season 2024 [--out DIR]       # model comparison, strategy, pit loss
+uv run f1-strategy race --session-key 9617 [--out DIR]    # one development race: reports/race_9617.*
+```
+
+Manual reproducibility check of the race report (development data only, never `data/raw/holdout`):
+
+```bash
+git clone <repo> /tmp/f1-check && cd /tmp/f1-check
+cp -R <original>/data/raw/dev data/raw/dev    # the raw cache
+uv sync --locked
+uv run f1-strategy build --role dev           # compare the printed table digests with the original build
+uv run f1-strategy race --session-key 9617 --out /tmp/f1-out
+cmp /tmp/f1-out/race_9617.md reports/race_9617.md && cmp /tmp/f1-out/race_9617.csv reports/race_9617.csv
+```
