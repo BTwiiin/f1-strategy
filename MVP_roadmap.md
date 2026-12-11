@@ -124,11 +124,13 @@ Run under the simplified protocol in [`docs/protocol_change.md`](docs/protocol_c
 
 **Result:** no model beats B2, so B2 stays ([`reports/model_comparison_2024.md`](reports/model_comparison_2024.md)).
 
-### M7. Strategy on 2024 and code freeze
+### M7. Strategy on 2024 and code freeze (done)
 
 **Deliverables:**
 - One-stop against two-stop comparison for each dry 2024 race, with B2 and the pit-loss estimate (done: [`reports/strategy_2024.md`](reports/strategy_2024.md)).
 - Removal of unused code, then a code freeze tag.
+
+**Result:** freeze tag `freeze-m7` at d829c47.
 
 **Acceptance:** the freeze tag exists before 2025 is read.
 

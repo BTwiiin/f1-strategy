@@ -9,7 +9,7 @@ This project forecasts how fast a Formula 1 driver will lap on a new set of tyre
 - **Source:** public timing data from [OpenF1](https://openf1.org) for the 2023–2025 seasons, stored in DuckDB.
 - **Cleaning:** only normal racing laps are used. Laps behind the safety car, pit laps, first laps, wet laps, laps with timing problems and clear outliers are excluded. Every excluded lap keeps the reason it was dropped.
 - **No look-ahead:** each record gets the time it became known on track. A forecast uses only records known before the moment it is made.
-- **Holdout:** 2025 is downloaded but sealed. No code may read it until the final, one-time test. All model choices use 2023 (history) and 2024 (development).
+- **Holdout:** 2025 was downloaded but sealed: no code could read it until the final, one-time test. All model choices use 2023 (history) and 2024 (development). It stayed sealed until the freeze tag `freeze-m7` (d829c47), then was opened once ([Results (2025 holdout)](#results-2025-holdout)).
 
 ## Approach
 
@@ -41,7 +41,7 @@ All numbers are for 2024, on one shared set of 7355 laps from 598 forecast point
 
 - **Rule:** a model beats B2 if its interval lies entirely below zero. Among those, the lowest MAE wins. The rule was written down before any GAM or GBM result.
 - **B2** remains the model to beat: no other model passes the rule.
-- **GAM:** ahead of B2 at every horizon (5, 10 and 15 laps), but its interval just touches zero. It will be tested again on 2025.
+- **GAM:** ahead of B2 at every horizon (5, 10 and 15 laps), but its interval just touches zero. It did not beat B2 on 2025 either ([Results (2025 holdout)](#results-2025-holdout)).
 - **GBM:** no gain over B2, and none of the feature groups helped.
 - **Read more:** [`reports/model_comparison_2024.md`](reports/model_comparison_2024.md) has the full comparison, and [`docs/protocol_change.md`](docs/protocol_change.md) has the rule and the 2025 plan.
 - **Pit loss** (time lost to a pit stop under green flag): on the 15 races with earlier stops at the same circuit, the estimate misses the race's real loss by 0.78 s on average, against 1.54 s for a naive estimate (the median of all earlier stops). The other 5 races have no same-circuit history and use that median, which misses by 3.16 s. One dry race (9655) is not scored because it has only 2 usable stops of its own, so 15 + 5 = 20 of the 21 races are scored ([`reports/m5_baselines.md`](reports/m5_baselines.md), S10).
@@ -67,7 +67,7 @@ The 2025 holdout was opened once, from the freeze tag `freeze-m7` (d829c47); any
 
 - **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
 - **No look-ahead:** leakage tests must pass.
-- **Holdout:** 2025 stays sealed until one final run.
+- **Holdout:** 2025 stayed sealed until the freeze tag `freeze-m7` (d829c47), then was opened once ([Results (2025 holdout)](#results-2025-holdout)).
 - **History:** an earlier, heavier protocol (a decision log, hash locks and synthetic gates) stays in the repository as history. It was simplified, and [`docs/protocol_change.md`](docs/protocol_change.md) gives the reasons.
 
 Two data errors were found after results existed:
@@ -78,9 +78,7 @@ The first was found after the forecast results were in, the second while inspect
 
 ## What is next
 
-- **Strategy:** done on 2024 (see above). Next is a code freeze.
-- **Holdout:** then open 2025 once, following the plan in [`docs/protocol_change.md`](docs/protocol_change.md).
-- **Tooling:** a command-line tool and one reproducible race report.
+- **Tooling (M9 in [`MVP_roadmap.md`](MVP_roadmap.md)):** a command-line tool and one reproducible race report.
 
 **Limitations:**
 - Only dry races are covered, and only one car's plan is chosen. The simulator does not model rivals, overtaking or safety-car strategy.
