@@ -107,6 +107,21 @@ def origin_features(
     fitted = info.fitted_set(session_key, driver_number, stint_number, t0)
     if fitted is None:
         raise ValueError(f"stint {stint_number} of driver {driver_number} unknown at {t0}")
+    return features_at(info, session_key, driver_number, fitted, t0, cfg, schedule)
+
+
+def features_at(
+    info: AsOf,
+    session_key: int,
+    driver_number: int,
+    fitted: dict[str, Any],
+    t0: datetime,
+    cfg: OriginConfig,
+    schedule: _Schedule | None = None,
+) -> dict[str, Any]:
+    """Features of an origin whose fitted set (``stint_number``, ``lap_start``, ``compound``,
+    ``compound_code``, ``tyre_age_at_start``) is given: the real stint's (``origin_features``)
+    or a hypothetical one (``stint_tool``). Everything else is read as known at ``t0``."""
     laps = known_clean_laps(info, session_key, driver_number, t0)
     durations = [lap[-1] for lap in laps]
     b0_laps = durations[-B0_LAPS:]

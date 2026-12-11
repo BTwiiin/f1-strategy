@@ -1,9 +1,11 @@
-"""Command-line entry point: ``ingest`` and ``build`` (M2), ``season`` and ``race`` (M9)."""
+"""Command-line entry point: ``ingest`` and ``build`` (M2), ``season`` and ``race`` (M9),
+``stint`` (stint forecast tool, JSON on stdout)."""
 
 import argparse
+import json
 from pathlib import Path
 
-from f1_strategy import config, race_report, runtime, season_run
+from f1_strategy import config, race_report, runtime, season_run, stint_tool
 from f1_strategy.data import build as build_mod
 from f1_strategy.data import quality
 from f1_strategy.data.ingest import ingest
@@ -84,6 +86,14 @@ def cmd_race(args: argparse.Namespace) -> None:
     print(f"wrote {out / f'race_{args.session_key}.md'} and .csv")
 
 
+def cmd_stint(args: argparse.Namespace) -> None:
+    out = stint_tool.forecast(args.session_key, args.driver, args.from_lap, args.compound,
+                              args.tyre_age, args.laps)  # fmt: skip
+    print(json.dumps(out, indent=2))
+    if out["status"] != "ok":
+        raise SystemExit(2)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="f1-strategy")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -103,5 +113,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--session-key", type=int, required=True)
     p.add_argument("--out", type=Path, help="output directory (default: reports/)")
     p.set_defaults(func=cmd_race)
+    p = sub.add_parser("stint", help="B2 forecast of one stint as JSON (exit code 2: refused)")
+    p.add_argument("--session-key", type=int, required=True)
+    p.add_argument("--driver", type=int, required=True)
+    p.add_argument("--from-lap", type=int, required=True, help="first lap of the stint (out-lap)")
+    p.add_argument("--compound", required=True, help="SOFT, MEDIUM, HARD or a nominated C-code")
+    p.add_argument("--tyre-age", type=int, default=0, help="tyre age at the start (default 0)")
+    p.add_argument("--laps", type=int, help="stint laps (default: 15 or to the race end)")
+    p.set_defaults(func=cmd_stint)
     args = parser.parse_args(argv)
     args.func(args)

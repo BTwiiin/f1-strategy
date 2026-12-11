@@ -1,12 +1,14 @@
-"""M9 command routing: ``season`` hands its arguments to ``season_run``; ``race`` accepts only a
-race of the development database and never opens the holdout database."""
+"""Command routing: ``season`` hands its arguments to ``season_run``; ``race`` accepts only a
+race of the development database and never opens the holdout database; ``stint`` prints the
+tool's JSON and exits with code 2 on a refusal."""
 
+import json
 from pathlib import Path
 
 import pytest
 from test_dev_data import _has_m3
 
-from f1_strategy import cli, race_report, season_run
+from f1_strategy import cli, race_report, season_run, stint_tool
 from f1_strategy.data import access
 
 needs_db = pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built")
@@ -38,3 +40,24 @@ def test_race_refuses_anything_but_a_development_race(monkeypatch, tmp_path, key
     with pytest.raises(SystemExit):
         cli.main(["race", "--session-key", str(key), "--out", str(tmp_path)])
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("status, code", [("ok", None), ("refused", 2)])
+def test_stint_prints_json_and_exits_2_on_refusal(monkeypatch, capsys, status, code):
+    seen = []
+
+    def fake(*args):
+        seen.append(args)
+        return {"status": status}
+
+    monkeypatch.setattr(stint_tool, "forecast", fake)
+    argv = ["stint", "--session-key", "9617", "--driver", "1", "--from-lap", "30",
+            "--compound", "MEDIUM", "--laps", "20"]  # fmt: skip
+    if code is None:
+        cli.main(argv)
+    else:
+        with pytest.raises(SystemExit) as e:
+            cli.main(argv)
+        assert e.value.code == code
+    assert seen == [(9617, 1, 30, "MEDIUM", 0, 20)]
+    assert json.loads(capsys.readouterr().out) == {"status": status}

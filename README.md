@@ -128,7 +128,40 @@ uv run f1-strategy build --role dev                       # rebuild data/dev.duc
 uv run f1-strategy season --season 2024 [--out DIR]       # model comparison, strategy, pit loss
 uv run f1-strategy race --session-key 9617 [--out DIR]    # one development race: reports/race_9617.*
 uv run python scripts/plot_race.py                        # README figure from reports/race_9617.csv
+uv run f1-strategy stint --session-key K --driver D --from-lap L --compound C [--tyre-age A] [--laps N]
+uv run python scripts/b2_error_band.py                    # the stint tool's band: reports/b2_error_quantiles_2024.csv
 ```
+
+### Stint forecast tool
+
+`f1-strategy stint` prints, as JSON, B2's lap-time forecast for one driver from a start lap on a given tyre. It is meant to be called by an LLM agent or a script. It covers 2024 races only.
+
+- **Origin:** `--from-lap L` is the first lap of the stint (the out-lap). `--compound` takes `SOFT`, `MEDIUM`, `HARD` or a nominated C-code; `--tyre-age` defaults to 0 (a new set); `--laps` defaults to 15 or to the race end. If the driver really started a stint at lap L on that tyre, the origin is `observed`; otherwise it is `hypothetical` ("if the driver had pitted onto C before lap L").
+- **Checkpoint:** B2's parameters are fitted on the history known at the race start, as in the walk-forward evaluation. The driver's level uses the driver's clean laps known at the start of lap L. For an observed origin, the forecast equals the evaluated one bit for bit.
+- **Band:** the 5 % and 95 % quantiles of B2's error by stint lap on the 2024 scored set, for stint laps 2–15 only.
+- **Refusals:** a refusal exits with code 2 and gives a reason instead of a number: `not_a_development_race`, `not_dry_compound`, `wet_race`, `unknown_driver`, `not_running`, `beyond_race`, `no_b2_fit`, `no_compound_value`, `beyond_history_age` (beyond the largest tyre age of the C-code in the history), `no_driver_level`.
+
+```text
+{"status": "ok", "model": "B2", "commit": "<sha>", "dirty": false,
+ "race":   {"session_key", "season", "meeting", "circuit", "race_laps"},
+ "origin": {"driver", "from_lap", "compound", "compound_code", "tyre_age_at_start",
+            "kind": "observed | hypothetical", "checkpoint", "parameters_as_of"},
+ "laps":   [{"stint_lap", "lap_number", "tyre_age", "forecast", "band_low", "band_high"}, ...],
+ "band":   {"level": 0.9, "rule", "source", "max_stint_lap": 15},
+ "basis":  {"history_races", "history_laps", "compound_value": "fitted | prior", "delta", "d", "g",
+            "max_history_age", "a_max", "own_laps_used", "mu", "mu_fallback",
+            "same_circuit_races_in_history"},
+ "caveats": ["..."]}
+{"status": "refused", "reason": "<code>", "message": "..."}
+```
+
+Example: driver 1's real stop at the 2024 United States GP (session 9617), onto new hard tyres (C2) from lap 26:
+
+```bash
+uv run f1-strategy stint --session-key 9617 --driver 1 --from-lap 26 --compound HARD
+```
+
+gives `"kind": "observed"` and, for example, stint lap 10 (race lap 35): forecast 98.818 s, band 97.503–100.108 s.
 
 Manual reproducibility check of the race report (development data only, never `data/raw/holdout`):
 
