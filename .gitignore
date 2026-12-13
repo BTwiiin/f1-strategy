@@ -40,6 +40,8 @@ reports/*
 !reports/b2_error_quantiles_2024.csv
 !reports/instint_2024.md
 !reports/instint_2024.csv
+!reports/instint_2025.md
+!reports/instint_2025.csv
 !reports/m6_models/
 reports/m6_models/*
 !reports/m6_models/*.json
