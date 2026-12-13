@@ -80,6 +80,7 @@ The 2025 holdout was opened once, from the freeze tag `freeze-m7` (d829c47); any
 - **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
 - **No look-ahead:** leakage tests must pass.
 - **Holdout:** 2025 stayed sealed until the freeze tag `freeze-m7` (d829c47), then was opened once ([Results (2025 holdout)](#results-2025-holdout)).
+- **Post-holdout checks:** any later run on 2025 is a numbered post-holdout check, run once from its own tag and logged with failures included ([`docs/protocol_change.md`](docs/protocol_change.md#post-holdout-checks-on-2025)).
 - **History:** an earlier, heavier protocol (a decision log, hash locks and synthetic gates) stays in the repository as history. It was simplified, and [`docs/protocol_change.md`](docs/protocol_change.md) gives the reasons.
 
 Two data errors were found after results existed:

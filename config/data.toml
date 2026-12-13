@@ -1,5 +1,7 @@
 # OpenF1 ingestion (M2). Seasons per role come from evaluation.toml [splits]:
-# dev = burn-in + development seasons; holdout = holdout seasons (sealed until M8).
+# dev = burn-in + development seasons; holdout = holdout seasons. 2025 was opened once from
+# freeze-m7 (M8) and is now used only through logged post-holdout checks
+# (docs/protocol_change.md).
 
 base_url = "https://api.openf1.org/v1"
 raw_dir = "data/raw"       # raw cache: <raw_dir>/<role>/<endpoint>/<key>.json + manifest.jsonl
@@ -24,4 +26,4 @@ race = ["intervals", "position", "session_result"]
 qualifying = ["starting_grid", "session_result"]
 
 [holdout]
-freeze_tag = "freeze-m7"   # holdout build/run only from exactly this commit with a clean tree
+freeze_tag = "post-holdout-1"   # holdout build/run only from exactly this commit with a clean tree
