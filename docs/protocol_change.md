@@ -91,3 +91,31 @@ After the 2024 strategy comparison, unused code, tests and config were removed: 
   The summary gives the count of each call, and the agreement share over races with a clear call and a clear field mode.
 - **Not used for M7:** the scenario grid, minimax regret, robust/fragile labels, feasibility gate, E3 placebo and Pirelli comparison described in `docs/evaluation.md`. They stay in the repository as history.
 - **Scope:** 2024 only. 2025 stays sealed per the 2025 holdout plan above.
+
+## In-stint forecast (written before any in-stint result)
+
+- **How it differs from earlier work:**
+  - B2 + race (D18) updates the race-level parameters at the stint start from all drivers' laps; it failed the comparison rule (−0.038 s, −0.076 to +0.001 at h = 10).
+  - T2 (D6, D40) normalises a pre-race profile on a 3-lap anchor after the fact; it is descriptive, with an anchor noise floor of about 0.26 s.
+  - The in-stint forecast is made at a checkpoint inside the stint and updates one number, the stint's level, from the stint's own laps known then.
+- **Checkpoint:** t₃ is the first time 3 clean laps of the current stint are known through `AsOf`. The times searched are each in-stint lap's availability plus 1 µs; "clean" is the lap status in force at that time, deletions included. s₃ is the stint lap of the last clean in-stint lap known at t₃.
+- **Population and targets:** the M5 origins (eligible origins in dry races) with a B2 forecast, s₃ ≤ 12 and at least one target. Targets are the stint's clean laps after s₃ up to stint lap 15, in the final classification. The common scored set is every target lap of these origins; every candidate forecasts every row.
+- **Candidates:**
+  - **B2** from the stint start, unchanged (the reference);
+  - **naive in-stint:** the mean of the last 3 clean in-stint laps known at t₃, flat;
+  - **B2 + level shift:** B2 plus w₃ times the mean B2 residual (observed − B2) of the clean in-stint laps known at t₃.
+- **Weight:** w₃ = 0.3845 (504 origins); w₅ = 0.5463 (492 origins) for the descriptive k = 5. Each is fixed once from 2023 B2 walk-forward residuals, before any 2024 in-stint result: the OLS slope, with an intercept that is then dropped, of the mean B2 residual over an origin's targets on the mean B2 residual of its in-stint laps, one point per origin (`config/model.toml` `[instint]`, `season_instint.weight`). A weight outside [0, 1] would have stopped the work; the estimator does not change.
+- **Rule:** B2 + level shift passes if its paired MAE difference against B2 **and** its paired MAE difference against naive in-stint each have a 90 % interval entirely below 0, over all targets of the common scored set (stint laps s₃ + 1 to 15). The difference is `metrics.paired_mae_difference` with the `[metrics]` bootstrap settings (race clusters).
+- **Also reported, never deciding:** naive in-stint against B2; the unshrunk shift (w = 1); targets at stint laps ≤ 10; k = 5 with w₅; mean error by stint lap.
+- **Data:** 2024 only. One verdict: no other k, weight, set or interval setting after the first result.
+- **Adoption:** the stint tool adopts the in-stint forecast only if the rule passes on 2024 **and** on 2025 post-holdout check #1 below.
+
+## Post-holdout checks on 2025
+
+- The 2025 holdout was opened once, from `freeze-m7`. Any later run on 2025 is a **post-holdout check**, never a holdout result, and is labelled "post-holdout check #N".
+- **Each check** is developed and decided on 2024 only, with its rule written here before its 2024 result. It then runs once on 2025 from its own tag, with `[holdout] freeze_tag` in `config/data.toml` set to that tag in the tagged commit. There is no rerun; a failure is reported as it comes.
+- **Log** (every check, failures included):
+
+| # | Check | Tag | 2024 verdict | 2025 result |
+|---|---|---|---|---|
+| 1 | In-stint forecast (rule above) | `post-holdout-1` | not yet run | not yet run |

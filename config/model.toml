@@ -79,3 +79,17 @@ lap_trend_constraint = "sum_to_zero"       # over the training laps; replaces -g
 gcv_order = "age_by_ccode_then_lap"        # per-penalty coordinate GCV, fixed order
 gcv_sweeps = 2
 extrapolation = "linear_boundary_slope"    # beyond A_max(c): continue with the boundary slope
+
+[instint]
+# docs/protocol_change.md, "In-stint forecast": declared before any in-stint result.
+k = 3                          # decisive: clean in-stint laps known at the checkpoint t_k
+k_descriptive = [5]            # reported, never deciding
+max_checkpoint_stint_lap = 12  # the last clean in-stint lap known at t_k is at stint lap <= this
+naive_laps = 3                 # naive in-stint: mean of the last 3 clean in-stint laps, flat
+weight_season = 2023           # w_k fixed once from this season (season_instint.weight)
+# Fixed once from 2023 (uv run python -m f1_strategy.season_instint --weights), before any 2024
+# in-stint result; n = origins of the 2023 weight sample. Never re-estimated.
+w3 = 0.38454177488847585
+w3_n = 504
+w5 = 0.5463438264995006
+w5_n = 492
