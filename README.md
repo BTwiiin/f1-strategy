@@ -138,7 +138,8 @@ uv run python scripts/b2_error_band.py                    # the stint tool's ban
 
 - **Origin:** `--from-lap L` is the first lap of the stint (the out-lap). `--compound` takes `SOFT`, `MEDIUM`, `HARD` or a nominated C-code; `--tyre-age` defaults to 0 (a new set); `--laps` defaults to 15 or to the race end. If the driver really started a stint at lap L on that tyre, the origin is `observed`; otherwise it is `hypothetical` ("if the driver had pitted onto C before lap L").
 - **Checkpoint:** B2's parameters are fitted on the history known at the race start, as in the walk-forward evaluation. The driver's level uses the driver's clean laps known at the start of lap L. For an observed origin, the forecast equals the evaluated one bit for bit.
-- **Band:** the 5 % and 95 % quantiles of B2's error by stint lap on the 2024 scored set, for stint laps 2–15 only.
+- **Band:** the 5 % and 95 % quantiles of B2's error by stint lap on the 2024 scored set, for stint laps 2–15 only. The 2024 median error is +0.1 to +0.3 s by stint lap (B2 forecasts slightly slow on average), so the band is not centred on the forecast; this is not corrected, by design.
+- **Out-lap:** stint lap 1 has `"forecast": null` and a `note`: it includes pit-lane time, and B2 is not evaluated there.
 - **Refusals:** a refusal exits with code 2 and gives a reason instead of a number: `not_a_development_race`, `not_dry_compound`, `wet_race`, `unknown_driver`, `not_running`, `beyond_race`, `no_b2_fit`, `no_compound_value`, `beyond_history_age` (beyond the largest tyre age of the C-code in the history), `no_driver_level`.
 
 ```text
@@ -146,7 +147,8 @@ uv run python scripts/b2_error_band.py                    # the stint tool's ban
  "race":   {"session_key", "season", "meeting", "circuit", "race_laps"},
  "origin": {"driver", "from_lap", "compound", "compound_code", "tyre_age_at_start",
             "kind": "observed | hypothetical", "checkpoint", "parameters_as_of"},
- "laps":   [{"stint_lap", "lap_number", "tyre_age", "forecast", "band_low", "band_high"}, ...],
+ "laps":   [{"stint_lap": 1, ..., "forecast": null, "note": "out-lap: ..."},
+            {"stint_lap", "lap_number", "tyre_age", "forecast", "band_low", "band_high"}, ...],
  "band":   {"level": 0.9, "rule", "source", "max_stint_lap": 15},
  "basis":  {"history_races", "history_laps", "compound_value": "fitted | prior", "delta", "d", "g",
             "max_history_age", "a_max", "own_laps_used", "mu", "mu_fallback",

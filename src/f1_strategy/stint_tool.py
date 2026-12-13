@@ -33,6 +33,7 @@ from f1_strategy.simulation.support import a_max
 BAND_FILE = runtime.REPORTS / "b2_error_quantiles_2024.csv"
 BAND_LEVEL = 0.90
 DRY_LABELS = ("SOFT", "MEDIUM", "HARD")
+OUT_LAP_NOTE = "out-lap: includes pit-lane time; B2 is not evaluated there"
 CAVEATS = {
     "model": "Forecast of the B2 model: parameters as known at the race start, driver level as "
     "known at the checkpoint. Not a statement about what the team should do.",
@@ -223,10 +224,13 @@ def forecast(session_key: int, driver: int, from_lap: int, compound: str, tyre_a
     for j, lap, age, v in zip(f["grid"]["stint_lap"], f["grid"]["lap_number"],
                               f["grid"]["tyre_age"], f["values"], strict=True):  # fmt: skip
         lo_hi = q.get(int(j))
-        rows.append({"stint_lap": int(j), "lap_number": int(lap), "tyre_age": int(age),
-                     "forecast": float(v),
-                     "band_low": None if lo_hi is None else float(v) - lo_hi[1],
-                     "band_high": None if lo_hi is None else float(v) - lo_hi[0]})  # fmt: skip
+        row = {"stint_lap": int(j), "lap_number": int(lap), "tyre_age": int(age),
+               "forecast": float(v),
+               "band_low": None if lo_hi is None else float(v) - lo_hi[1],
+               "band_high": None if lo_hi is None else float(v) - lo_hi[0]}  # fmt: skip
+        if int(j) == 1:  # the internal value stays in ``forecast_at``'s output
+            row.update(forecast=None, note=OUT_LAP_NOTE)
+        rows.append(row)
     keys = ["model", "band", "dry"]
     if r["kind"] == "hypothetical":
         keys += ["hypothetical_band", "hypothetical_lap"]
