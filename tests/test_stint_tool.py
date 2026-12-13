@@ -1,15 +1,18 @@
 """Stint forecast tool: observed origins reproduce M5's B2 forecasts bit for bit; a hypothetical
 origin with the same inputs gives the same numbers; refusals; L2 (the forecast of a
-hypothetical origin is unchanged when records known from its checkpoint on are rewritten)."""
+hypothetical origin is unchanged when records known from its checkpoint on are rewritten). In-stint
+mode (``--after-clean-laps 3``): its forecasts equal ``season_instint``'s bit for bit; its
+refusals; L2 at t₃."""
 
 import csv
+from datetime import datetime
 
 import numpy as np
 import pytest
 from scramble import scrambled_copy
 from test_dev_data import DB, _has_m3
 
-from f1_strategy import runtime, stint_tool
+from f1_strategy import runtime, season_instint, stint_tool
 from f1_strategy.data import access
 
 pytestmark = pytest.mark.skipif(
@@ -129,3 +132,98 @@ def test_l2_hypothetical_forecast_ignores_records_known_after_its_checkpoint(mon
     except stint_tool.Refusal:
         moved = None
     assert moved is None or not np.array_equal(moved, after["values"])
+
+
+def _instint_origins() -> list[dict]:
+    """Fixed rule: in each race of ``RACES``, the two lowest (driver, stint) in-stint origins of
+    2024 whose 15 stint laps lie within the race."""
+    rows = [r for r in season_instint.origin_rows(2024, 3) if r["session_key"] in RACES]
+    out = []
+    for sk, laps in RACES.items():
+        mine = sorted((r for r in rows if r["session_key"] == sk),
+                      key=lambda r: (r["driver_number"], r["stint_number"]))  # fmt: skip
+        out += [r for r in mine if _lap_start(r) + 14 <= laps][:2]
+    return out
+
+
+def _lap_start(row: dict) -> int:
+    with M5_FILE.open() as f:
+        return next(int(r["lap_start"]) for r in csv.DictReader(f)
+                    if (int(r["session_key"]), int(r["driver_number"]), int(r["stint_number"]))
+                    == (row["session_key"], row["driver_number"], row["stint_number"]))  # fmt: skip
+
+
+def _origin_args(row: dict) -> tuple:
+    with M5_FILE.open() as f:
+        m = next(r for r in csv.DictReader(f)
+                 if (int(r["session_key"]), int(r["driver_number"]), int(r["stint_number"]))
+                 == (row["session_key"], row["driver_number"], row["stint_number"]))  # fmt: skip
+    return (row["session_key"], row["driver_number"], int(m["lap_start"]), m["compound_code"],
+            int(m["tyre_age_at_start"]))  # fmt: skip
+
+
+def test_in_stint_forecasts_equal_season_instint():
+    """Six origins in three races: the tool's checkpoint, s₃ and shifted forecasts at every
+    target lap equal those of the 2024 comparison, bit for bit."""
+    rows = _instint_origins()
+    assert len(rows) == 6 and len({r["session_key"] for r in rows}) == 3
+    w = stint_tool.instint.InStintConfig.from_config().weights[3]
+    for row in rows:
+        out = stint_tool.forecast(*_origin_args(row), laps=15, after_clean_laps=3)
+        assert out["status"] == "ok" and out["origin"]["kind"] == "observed"
+        ins = out["basis"]["in_stint"]
+        assert (ins["checkpoint"], ins["s3"]) == (row["t_k"].isoformat(), row["s_k"])
+        assert ins["mean_residual"] == row["residual"] and ins["w3"] == w
+        got = {x["stint_lap"]: repr(x["forecast"]) for x in out["laps"]}
+        assert min(got) == row["s_k"] + 1 and max(got) == 15
+        assert all(got[j] == repr(f + w * row["residual"]) for j, _, f in row["targets"])
+
+
+@pytest.mark.parametrize("args, k, reason", [
+    ((9617, 1, 26, "HARD"), 5, "in_stint_k_not_adopted"),
+    ((9617, 1, 26, "HARD"), 2, "in_stint_k_not_adopted"),
+    ((9617, 1, 30, "MEDIUM"), 3, "in_stint_needs_observed_origin"),
+    ((9496, 24, 8, "HARD"), 3, "no_in_stint_checkpoint"),
+    ((9515, 23, 9, "HARD"), 3, "no_in_stint_checkpoint"),
+])  # fmt: skip
+def test_in_stint_refusals(args, k, reason):
+    out = stint_tool.forecast(*args, after_clean_laps=k)
+    assert out["status"] == "refused" and out["reason"] == reason and out["message"]
+
+
+def test_in_stint_output():
+    out = stint_tool.forecast(9617, 1, 26, "HARD", after_clean_laps=3)
+    assert out["model"] == "B2 + level shift (in-stint, k = 3)"
+    assert out["band"]["source"] == "reports/instint_error_quantiles_2024.csv"
+    assert out["origin"]["checkpoint"] == out["basis"]["in_stint"]["checkpoint"]
+    assert stint_tool.CAVEATS["instint_model"] in out["caveats"]
+    assert stint_tool.CAVEATS["band"] not in out["caveats"]
+    assert all(x["band_low"] < x["forecast"] < x["band_high"] for x in out["laps"])
+
+
+def test_l2_in_stint_forecast_ignores_records_known_after_t3(monkeypatch, tmp_path):
+    """Records known from t₃ of origin 9617/1/2 on are rewritten: its in-stint forecast and
+    inputs stay identical; a later origin's (9617/63/2, t₃ later) changes or is refused."""
+
+    def prepare(args):
+        r = stint_tool.resolve(*args, None)
+        stint = int(r["fitted"]["stint_number"])
+        return r, stint_tool.in_stint_candidates(2024, args[0], args[1], stint)
+
+    def run(args, r, cands):
+        try:
+            g = stint_tool.in_stint_at(2024, args[0], args[1], r["fitted"], r["t0"], r["laps"],
+                                       cands)  # fmt: skip
+        except stint_tool.Refusal as e:
+            return e.reason
+        return [repr(float(v)) for v in g["values"]], g["in_stint"]
+
+    early, late = (9617, 1, 26, "HARD", 0), (9617, 63, 41, "MEDIUM", 0)
+    (re, ce), (rl, cl) = prepare(early), prepare(late)
+    assert rl["kind"] == "observed"
+    before, later = run(early, re, ce), run(late, rl, cl)
+    t3 = datetime.fromisoformat(before[1]["checkpoint"])
+    assert t3 < datetime.fromisoformat(later[1]["checkpoint"])
+    monkeypatch.setattr(runtime, "DB_DIR", scrambled_copy(DB, tmp_path / "s", t3).parent)
+    assert run(early, re, ce) == before
+    assert run(late, rl, cl) != later

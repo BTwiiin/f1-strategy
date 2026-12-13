@@ -10,7 +10,8 @@ This project forecasts how fast a Formula 1 driver will lap on a new set of tyre
 - **More complex models:** a GAM and gradient boosting with traffic, temperature, tyre-set and same-weekend features did not beat B2 under the pre-declared rule, on 2024 or 2025.
 - **Pit loss:** the same-circuit median misses by 0.73 s (2025) / 0.78 s (2024), about half the naive error (1.49 / 1.54 s).
 - **Strategy (model-implied, not causal):** the model leans to one stop, as stated in advance. It agrees with the field's most common stop count in 10 of 14 races in 2025 and 5 of 12 in 2024. The simulator has no safety car, track position or rivals.
-- **Details:** [Results (2024 development)](#results-2024-development) and [Results (2025 holdout)](#results-2025-holdout).
+- **In-stint forecast:** after the stint's first 3 clean laps, B2 shifted by part of its error on those laps misses by 0.51 s (2024) / 0.49 s (2025), against 0.60 / 0.56 s for B2 from the stint start. It passes the pre-declared rule on 2024 and on post-holdout check #1 (2025). After 5 clean laps it shows no gain over the naive mean of the last 3 laps.
+- **Details:** [Results (2024 development)](#results-2024-development), [Results (2025 holdout)](#results-2025-holdout) and [In-stint forecast](#in-stint-forecast).
 
 ![B2 forecasts against actual laps for three stints of the 2024 United States GP](reports/race_9617.png)
 
@@ -75,6 +76,14 @@ The 2025 holdout was opened once, from the freeze tag `freeze-m7` (d829c47); any
 - **Strategy** ([`reports/strategy_2025.md`](reports/strategy_2025.md)): 15 races one stop, 0 two stops, 4 too close, 2 no comparison. The two without a comparison are Monaco (9979), where the rules require at least two stops, and Qatar (9850), where the 25-lap cap per tyre set leaves no one-stop plan. The model agrees with the field's most common stop count in 10 of 14 races (0.71); in 2024 it was 5 of 12. The model again leans to one stop, as stated in advance; the four disagreements are races where the field's most common stop count was 2 or 3. As in 2024, the comparison is model-implied and the field check is confounded.
 - **Pit loss** (descriptive, [`reports/pit_loss_2025.md`](reports/pit_loss_2025.md)): the same-circuit estimate misses by 0.73 s on average over 19 races (2024: 0.78 s over 15), against 1.49 s for the naive estimate. The largest error is Singapore (9896), +5.94 s: the estimate is the 2024 median, 29.67 s, against 23.72 s for the race's own stops. The cause was not checked in the data.
 
+## In-stint forecast
+
+After the third clean lap of a stint is known, the forecast for the stint's later laps (up to stint lap 15) is B2 from the stint start plus w₃ = 0.3845 times B2's mean error on those three laps. The weight was fixed from 2023 before any 2024 result. It must beat both B2 and the naive mean of the last 3 clean laps, each with a 90 % race-cluster interval entirely below 0 ([`docs/protocol_change.md`](docs/protocol_change.md), "In-stint forecast").
+
+- **2024** ([`reports/instint_2024.md`](reports/instint_2024.md); 5,594 laps, 577 origins, 21 races): shift − B2 = −0.0963 s (−0.1300 to −0.0626); shift − naive = −0.0826 s (−0.1260 to −0.0392). Passes.
+- **2025, post-holdout check #1** ([`reports/instint_2025.md`](reports/instint_2025.md); 5,278 laps, 555 origins, 21 races): shift − B2 = −0.0685 s (−0.0957 to −0.0412); shift − naive = −0.0868 s (−0.1105 to −0.0631). Passes.
+- **Log:** every post-holdout check is listed in [`docs/protocol_change.md`](docs/protocol_change.md#post-holdout-checks-on-2025).
+
 ## How the results are kept honest
 
 - **Rules first:** the model comparison rule, the strategy rule and the 2025 plan were written down before the results they judge.
@@ -129,8 +138,10 @@ uv run f1-strategy build --role dev                       # rebuild data/dev.duc
 uv run f1-strategy season --season 2024 [--out DIR]       # model comparison, strategy, pit loss
 uv run f1-strategy race --session-key 9617 [--out DIR]    # one development race: reports/race_9617.*
 uv run python scripts/plot_race.py                        # README figure from reports/race_9617.csv
-uv run f1-strategy stint --session-key K --driver D --from-lap L --compound C [--tyre-age A] [--laps N]
+uv run f1-strategy stint --session-key K --driver D --from-lap L --compound C [--tyre-age A] [--laps N] [--after-clean-laps 3]
 uv run python scripts/b2_error_band.py                    # the stint tool's band: reports/b2_error_quantiles_2024.csv
+uv run python scripts/instint_error_band.py               # its in-stint band: reports/instint_error_quantiles_2024.csv
+uv run f1-strategy instint --season 2024 [--out DIR]      # in-stint forecast comparison
 ```
 
 ### Stint forecast tool
@@ -141,7 +152,8 @@ uv run python scripts/b2_error_band.py                    # the stint tool's ban
 - **Checkpoint:** B2's parameters are fitted on the history known at the race start, as in the walk-forward evaluation. The driver's level uses the driver's clean laps known at the start of lap L. For an observed origin, the forecast equals the evaluated one bit for bit.
 - **Band:** the 5 % and 95 % quantiles of B2's error by stint lap on the 2024 scored set, for stint laps 2–15 only. The 2024 median error is +0.1 to +0.3 s by stint lap (B2 forecasts slightly slow on average), so the band is not centred on the forecast; this is not corrected, by design.
 - **Out-lap:** stint lap 1 has `"forecast": null` and a `note`: it includes pit-lane time, and B2 is not evaluated there.
-- **Refusals:** a refusal exits with code 2 and gives a reason instead of a number: `not_a_development_race`, `not_dry_compound`, `wet_race`, `unknown_driver`, `not_running`, `beyond_race`, `no_b2_fit`, `no_compound_value`, `beyond_history_age` (beyond the largest tyre age of the C-code in the history), `no_driver_level`.
+- **In-stint mode:** `--after-clean-laps 3` (observed origins only) gives the [in-stint forecast](#in-stint-forecast). The checkpoint becomes t₃, the first time 3 clean laps of the stint are known. The output covers the stint laps after s₃, the stint lap of the third clean lap, up to `--laps` (still counted from the stint start). `basis.in_stint` gives t₃, s₃, the laps used, their mean B2 residual and w₃. The band is the 5 % and 95 % quantiles of the in-stint forecast's 2024 error by stint lap. Only k = 3 passed the rule, so other values are refused.
+- **Refusals:** a refusal exits with code 2 and gives a reason instead of a number: `not_a_development_race`, `not_dry_compound`, `wet_race`, `unknown_driver`, `not_running`, `beyond_race`, `no_b2_fit`, `no_compound_value`, `beyond_history_age` (beyond the largest tyre age of the C-code in the history), `no_driver_level`; in in-stint mode also `in_stint_k_not_adopted`, `in_stint_needs_observed_origin` and `no_in_stint_checkpoint` (fewer than 3 clean laps of the stint known by stint lap 12).
 
 ```text
 {"status": "ok", "model": "B2", "commit": "<sha>", "dirty": false,

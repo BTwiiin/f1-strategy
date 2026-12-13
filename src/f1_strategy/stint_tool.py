@@ -3,7 +3,7 @@ tyre, as a JSON-ready dict, for an observed origin (the driver's real pit exit) 
 hypothetical one ("if the driver pits onto compound C and starts lap L on it").
 
     uv run f1-strategy stint --session-key K --driver D --from-lap L --compound C
-                             [--tyre-age A] [--laps N]
+                             [--tyre-age A] [--laps N] [--after-clean-laps 3]
 
 Both cases share one path. ``--from-lap L`` is the first lap of the stint (the out-lap). The
 checkpoint ``t0`` is the start time of the driver's lap L (for an observed origin exactly the
@@ -14,6 +14,12 @@ known at ``t0``. Only races of a development season are accepted (``race_report.
 Two layers: ``resolve`` (scoring side: ``t0``, whether the driver ran lap L, the race's final dry
 flag, whether the origin is observed) and ``forecast_at`` (``AsOf`` only). A stint the tool
 cannot forecast gets a refusal with a reason instead of a number.
+
+``--after-clean-laps 3`` (observed origins only) gives the in-stint forecast adopted under
+docs/protocol_change.md, "In-stint forecast": at the checkpoint t₃, the first time 3 clean laps
+of the stint are known, B2 from the stint start plus w₃ times the mean B2 residual of those laps,
+for the stint laps after s₃ (``in_stint_at``). ``--laps N`` still counts stint laps from the
+stint start.
 """
 
 import csv
@@ -24,13 +30,15 @@ import numpy as np
 
 from f1_strategy import config, race_report, runtime
 from f1_strategy.data import sql as sqlfiles
-from f1_strategy.forecast import harness, origins, scoring, support
+from f1_strategy.forecast import harness, instint, origins, scoring, support
 from f1_strategy.forecast.b2 import B2, B2Config, mu_hat, race_parameters
 from f1_strategy.forecast.information import AsOf
 from f1_strategy.forecast.strategy import max_ages
 from f1_strategy.simulation.support import a_max
 
 BAND_FILE = runtime.REPORTS / "b2_error_quantiles_2024.csv"
+INSTINT_BAND_FILE = runtime.REPORTS / "instint_error_quantiles_2024.csv"
+ADOPTED_K = 3  # the only k that passed the in-stint rule
 BAND_LEVEL = 0.90
 DRY_LABELS = ("SOFT", "MEDIUM", "HARD")
 OUT_LAP_NOTE = "out-lap: includes pit-lane time; B2 is not evaluated there"
@@ -51,6 +59,14 @@ CAVEATS = {
     "all of the driver's clean laps (D16).",
     "support": "The stint's last tyre age is above A_max, the largest tyre age with data support "
     "for this C-code (docs/evaluation.md, Data support): the forecast extrapolates there.",
+    "instint_model": 'In-stint forecast (docs/protocol_change.md, "In-stint forecast"): B2 '
+    "from the stint start (parameters as known at the race start, driver level at the stint "
+    "start) plus w3 times the mean B2 residual of the stint's clean laps known at the checkpoint "
+    "t3. It passed the declared rule on 2024 and on post-holdout check #1 (2025). Not a "
+    "statement about what the team should do.",
+    "instint_band": "Band: 5 % and 95 % empirical quantiles of the in-stint forecast's error "
+    "(forecast - actual) by stint lap on the 2024 in-stint scored set; marginal, not conditional "
+    "on driver or compound; laps within a race are correlated.",
     "prior": "This C-code is unsupported in the history window: its values come from the prior "
     "for unsupported compounds.",
 }
@@ -74,10 +90,10 @@ def _commit() -> tuple[str, bool]:
     return git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
 
 
-def band() -> dict[int, tuple[float, float]]:
-    """Stint lap -> (q05, q95) of B2's error, from the committed 2024 table; stint laps without
-    scored laps (stint lap 1) are absent."""
-    with BAND_FILE.open() as f:
+def band(path=BAND_FILE) -> dict[int, tuple[float, float]]:
+    """Stint lap -> (q05, q95) of the error, from a committed 2024 table (B2's, or the in-stint
+    forecast's); stint laps without scored laps are absent."""
+    with path.open() as f:
         return {int(r["stint_lap"]): (float(r["q05"]), float(r["q95"]))
                 for r in csv.DictReader(f) if r["q05"]}  # fmt: skip
 
@@ -210,16 +226,75 @@ def forecast_at(season: int, session_key: int, driver: int, fitted: dict, t0: da
     }
 
 
-def forecast(session_key: int, driver: int, from_lap: int, compound: str, tyre_age: int = 0,
-             laps: int | None = None) -> dict:  # fmt: skip
-    """The tool's answer: a forecast or a refusal (module docstring)."""
+def in_stint_candidates(season: int, session_key: int, driver: int, stint: int) -> list:
+    """The stint's lap availability times, where the checkpoint is looked for (scoring side:
+    an evaluation schedule, as in ``season_instint``)."""
+    acc = runtime.access(season)
     try:
+        rows = acc.con.sql(sqlfiles.load("instint_lap_times")).fetchall()
+    finally:
+        acc.close()
+    return [t for sk, d, st, t in rows if (sk, d, st) == (session_key, driver, stint)]
+
+
+def in_stint_at(season: int, session_key: int, driver: int, fitted: dict, t0: datetime, n: int,
+                candidates: list) -> dict:  # fmt: skip
+    """The in-stint forecast of stint laps s₃ + 1..n, through ``AsOf`` only: the checkpoint t₃
+    and its clean in-stint laps, then B2 from the stint start (``forecast_at``) shifted by w₃
+    times their mean B2 residual. Raises ``Refusal``."""
+    icfg = instint.InStintConfig.from_config()
+    acc = runtime.access(season)
+    try:
+        cp = instint.checkpoint(AsOf(acc), session_key, driver, int(fitted["stint_number"]),
+                                candidates, ADOPTED_K, icfg.max_checkpoint_stint_lap)  # fmt: skip
+    finally:
+        acc.close()
+    if cp is None:
+        raise Refusal("no_in_stint_checkpoint", f"fewer than {ADOPTED_K} clean laps of the stint "
+                      f"are known by stint lap {icfg.max_checkpoint_stint_lap}")  # fmt: skip
+    t3, laps = cp
+    s3 = laps[-1][0]
+    if n <= s3:
+        raise Refusal("beyond_race", f"{n} stint laps end at or before s3 = {s3}; there is "
+                      "nothing to forecast after the checkpoint")  # fmt: skip
+    f = forecast_at(season, session_key, driver, fitted, t0, n)
+    b2 = {int(j): float(v) for j, v in zip(f["grid"]["stint_lap"], f["values"], strict=True)}
+    w = icfg.weights[ADOPTED_K]
+    r = instint.mean_residual(laps, b2)
+    after = np.asarray(f["grid"]["stint_lap"]).astype(int) > s3
+    f["grid"] = {c: v[after] for c, v in f["grid"].items()}
+    f["values"] = np.array([b2[j] + w * r for j in f["grid"]["stint_lap"].astype(int)])
+    f["in_stint"] = {"k": ADOPTED_K, "checkpoint": t3.isoformat(), "s3": int(s3),
+                     "laps_used": [{"stint_lap": int(j), "lap_duration": float(d)}
+                                   for j, d in laps],
+                     "mean_residual": r, "w3": w}  # fmt: skip
+    return f
+
+
+def forecast(session_key: int, driver: int, from_lap: int, compound: str, tyre_age: int = 0,
+             laps: int | None = None, after_clean_laps: int | None = None) -> dict:  # fmt: skip
+    """The tool's answer: a forecast or a refusal (module docstring)."""
+    in_stint = after_clean_laps is not None
+    try:
+        if in_stint and after_clean_laps != ADOPTED_K:
+            raise Refusal("in_stint_k_not_adopted", f"only k = {ADOPTED_K} passed the in-stint "
+                          "rule (docs/protocol_change.md, \"In-stint forecast\"); got k = "
+                          f"{after_clean_laps}")  # fmt: skip
         r = resolve(session_key, driver, from_lap, compound, tyre_age, laps)
         race, fitted, n = r["race"], r["fitted"], r["laps"]
-        f = forecast_at(race["season"], session_key, driver, fitted, r["t0"], n)
+        if in_stint and r["kind"] != "observed":
+            raise Refusal("in_stint_needs_observed_origin", "the in-stint forecast needs the "
+                          "driver's real stint; a hypothetical origin has no in-stint "
+                          "laps")  # fmt: skip
+        if in_stint:
+            cands = in_stint_candidates(race["season"], session_key, driver,
+                                        int(fitted["stint_number"]))  # fmt: skip
+            f = in_stint_at(race["season"], session_key, driver, fitted, r["t0"], n, cands)
+        else:
+            f = forecast_at(race["season"], session_key, driver, fitted, r["t0"], n)
     except Refusal as e:
         return refused(e.reason, e.message)
-    q = band()
+    q = band(INSTINT_BAND_FILE if in_stint else BAND_FILE)
     rows = []
     for j, lap, age, v in zip(f["grid"]["stint_lap"], f["grid"]["lap_number"],
                               f["grid"]["tyre_age"], f["values"], strict=True):  # fmt: skip
@@ -231,7 +306,7 @@ def forecast(session_key: int, driver: int, from_lap: int, compound: str, tyre_a
         if int(j) == 1:  # the internal value stays in ``forecast_at``'s output
             row.update(forecast=None, note=OUT_LAP_NOTE)
         rows.append(row)
-    keys = ["model", "band", "dry"]
+    keys = ["instint_model", "instint_band", "dry"] if in_stint else ["model", "band", "dry"]
     if r["kind"] == "hypothetical":
         keys += ["hypothetical_band", "hypothetical_lap"]
     if n > max(q):
@@ -244,20 +319,29 @@ def forecast(session_key: int, driver: int, from_lap: int, compound: str, tyre_a
     if f["basis"]["compound_value"] == "prior":
         keys.append("prior")
     commit, dirty = _commit()
+    origin = {"driver": driver, "from_lap": from_lap, "compound": fitted["compound"],
+              "compound_code": fitted["compound_code"],
+              "tyre_age_at_start": int(fitted["tyre_age_at_start"]), "kind": r["kind"],
+              "checkpoint": r["t0"].isoformat(),
+              "parameters_as_of": f["parameters_as_of"].isoformat()}  # fmt: skip
+    basis = f["basis"]
+    if in_stint:
+        origin = origin | {"checkpoint": f["in_stint"]["checkpoint"],
+                           "stint_start": r["t0"].isoformat()}  # fmt: skip
+        basis = basis | {"in_stint": f["in_stint"]}
+    src = INSTINT_BAND_FILE if in_stint else BAND_FILE
+    what = "the in-stint forecast's" if in_stint else "B2's"
     return {
-        "status": "ok", "model": "B2", "commit": commit, "dirty": dirty,
+        "status": "ok", "model": "B2 + level shift (in-stint, k = 3)" if in_stint else "B2",
+        "commit": commit, "dirty": dirty,
         "race": {"session_key": session_key, "season": race["season"],
                  "meeting": race["meeting"], "circuit": race["circuit"],
                  "race_laps": race["laps"]},
-        "origin": {"driver": driver, "from_lap": from_lap, "compound": fitted["compound"],
-                   "compound_code": fitted["compound_code"],
-                   "tyre_age_at_start": int(fitted["tyre_age_at_start"]), "kind": r["kind"],
-                   "checkpoint": r["t0"].isoformat(),
-                   "parameters_as_of": f["parameters_as_of"].isoformat()},
+        "origin": origin,
         "laps": rows,
-        "band": {"level": BAND_LEVEL, "rule": "forecast - q95 to forecast - q05 of B2's error "
+        "band": {"level": BAND_LEVEL, "rule": f"forecast - q95 to forecast - q05 of {what} error "
                  "(forecast - actual) at the same stint lap",
-                 "source": str(BAND_FILE.relative_to(runtime.REPO)), "max_stint_lap": max(q)},
-        "basis": f["basis"],
+                 "source": str(src.relative_to(runtime.REPO)), "max_stint_lap": max(q)},
+        "basis": basis,
         "caveats": [CAVEATS[k] for k in keys],
     }  # fmt: skip

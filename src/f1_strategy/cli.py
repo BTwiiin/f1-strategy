@@ -88,7 +88,7 @@ def cmd_race(args: argparse.Namespace) -> None:
 
 def cmd_stint(args: argparse.Namespace) -> None:
     out = stint_tool.forecast(args.session_key, args.driver, args.from_lap, args.compound,
-                              args.tyre_age, args.laps)  # fmt: skip
+                              args.tyre_age, args.laps, args.after_clean_laps)  # fmt: skip
     print(json.dumps(out, indent=2))
     if out["status"] != "ok":
         raise SystemExit(2)
@@ -128,6 +128,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--compound", required=True, help="SOFT, MEDIUM, HARD or a nominated C-code")
     p.add_argument("--tyre-age", type=int, default=0, help="tyre age at the start (default 0)")
     p.add_argument("--laps", type=int, help="stint laps (default: 15 or to the race end)")
+    p.add_argument("--after-clean-laps", type=int,
+                   help="in-stint forecast after this many clean stint laps (only 3; observed "
+                   "origins only)")  # fmt: skip
     p.set_defaults(func=cmd_stint)
     p = sub.add_parser("instint", help="in-stint forecast comparison of one season")
     p.add_argument("--season", type=int, required=True)

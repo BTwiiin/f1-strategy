@@ -59,7 +59,7 @@ def test_stint_prints_json_and_exits_2_on_refusal(monkeypatch, capsys, status, c
         with pytest.raises(SystemExit) as e:
             cli.main(argv)
         assert e.value.code == code
-    assert seen == [(9617, 1, 30, "MEDIUM", 0, 20)]
+    assert seen == [(9617, 1, 30, "MEDIUM", 0, 20, None)]
     assert json.loads(capsys.readouterr().out) == {"status": status}
 
 
