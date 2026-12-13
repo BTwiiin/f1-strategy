@@ -1,11 +1,11 @@
 """Command-line entry point: ``ingest`` and ``build`` (M2), ``season`` and ``race`` (M9),
-``stint`` (stint forecast tool, JSON on stdout)."""
+``stint`` (stint forecast tool, JSON on stdout), ``instint`` (in-stint forecast comparison)."""
 
 import argparse
 import json
 from pathlib import Path
 
-from f1_strategy import config, race_report, runtime, season_run, stint_tool
+from f1_strategy import config, race_report, runtime, season_instint, season_run, stint_tool
 from f1_strategy.data import build as build_mod
 from f1_strategy.data import quality
 from f1_strategy.data.ingest import ingest
@@ -94,6 +94,14 @@ def cmd_stint(args: argparse.Namespace) -> None:
         raise SystemExit(2)
 
 
+def cmd_instint(args: argparse.Namespace) -> None:
+    out = runtime.REPORTS if args.out is None else args.out
+    res = season_instint.run(args.season)
+    out.mkdir(parents=True, exist_ok=True)
+    season_instint.write(res, out)
+    print(f"wrote {out / f'instint_{args.season}.md'} and .csv")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="f1-strategy")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -121,5 +129,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--tyre-age", type=int, default=0, help="tyre age at the start (default 0)")
     p.add_argument("--laps", type=int, help="stint laps (default: 15 or to the race end)")
     p.set_defaults(func=cmd_stint)
+    p = sub.add_parser("instint", help="in-stint forecast comparison of one season")
+    p.add_argument("--season", type=int, required=True)
+    p.add_argument("--out", type=Path, help="output directory (default: reports/)")
+    p.set_defaults(func=cmd_instint)
     args = parser.parse_args(argv)
     args.func(args)

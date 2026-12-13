@@ -118,4 +118,4 @@ After the 2024 strategy comparison, unused code, tests and config were removed: 
 
 | # | Check | Tag | 2024 verdict | 2025 result |
 |---|---|---|---|---|
-| 1 | In-stint forecast (rule above) | `post-holdout-1` | not yet run | not yet run |
+| 1 | In-stint forecast (rule above) | `post-holdout-1` | passes: shift − B2 −0.0963 s (−0.1300 to −0.0626), shift − naive −0.0826 s (−0.1260 to −0.0392); 5,594 laps, 577 origins, 21 races ([`reports/instint_2024.md`](../reports/instint_2024.md)) | not yet run |

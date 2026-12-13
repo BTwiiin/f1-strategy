@@ -38,6 +38,8 @@ reports/*
 !reports/race_9617.csv
 !reports/race_9617.png
 !reports/b2_error_quantiles_2024.csv
+!reports/instint_2024.md
+!reports/instint_2024.csv
 !reports/m6_models/
 reports/m6_models/*
 !reports/m6_models/*.json

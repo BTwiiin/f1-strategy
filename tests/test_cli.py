@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from test_dev_data import _has_m3
 
-from f1_strategy import cli, race_report, season_run, stint_tool
+from f1_strategy import cli, race_report, season_instint, season_run, stint_tool
 from f1_strategy.data import access
 
 needs_db = pytest.mark.skipif(not _has_m3(), reason="development database with M3 tables not built")
@@ -61,3 +61,11 @@ def test_stint_prints_json_and_exits_2_on_refusal(monkeypatch, capsys, status, c
         assert e.value.code == code
     assert seen == [(9617, 1, 30, "MEDIUM", 0, 20)]
     assert json.loads(capsys.readouterr().out) == {"status": status}
+
+
+def test_instint_runs_and_writes_the_report(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(season_instint, "run", lambda season: {"season": season})
+    monkeypatch.setattr(season_instint, "write", lambda res, out: seen.append((res, out)))
+    cli.main(["instint", "--season", "2024", "--out", str(tmp_path)])
+    assert seen == [({"season": 2024}, Path(tmp_path))]
